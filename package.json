@@ -1,0 +1,32 @@
+{
+  "name": "game-dec-2026",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ant Empire Simulator - idle tycoon PWA (Vite + React + TS + Phaser 4).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "break_infinity.js": "2.2.0",
+    "i18next": "27.2.10",
+    "phaser": "4.2.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "4.1.12"
+  }
+}
