@@ -52,6 +52,8 @@ describe('i18n runtime', () => {
         const { initI18n, setLanguage } = await import('./index');
         const i18n = initI18n();
         expect(i18n.isInitialized).toBe(true);
+        // Node 22+ expose navigator.language (en-US en CI) : la langue détectée dépend de l'hôte.
+        setLanguage('fr');
         expect(i18n.t('titles.imperial_queen')).toBe('Reine Impériale');
         const lines = i18n.t('bubbles.ambient', { returnObjects: true }) as unknown;
         expect(Array.isArray(lines) && lines.length).toBe(fr.bubbles.ambient.length);
