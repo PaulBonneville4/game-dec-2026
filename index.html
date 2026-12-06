@@ -1,29 +1,50 @@
 <!doctype html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <title>Ant Empire Simulator</title>
-    <meta name="description" content="Fonde un empire fourmilier : idle tycoon rétro." />
-    <meta name="theme-color" content="#9bc46a" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Ant Empire" />
-    <link rel="icon" type="image/png" sizes="48x48" href="%BASE_URL%favicon.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-touch-icon.png" />
-    <style>
-        /* Style critique : pas de flash blanc ni de rebond iOS avant le chargement de l'appli. */
-        html, body {
-            margin: 0;
-            background: #f3efcf;
-            overscroll-behavior: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1a2e">
+<title>5 petits jeux</title>
+<style>
+  :root { --bg:#1b1a2e; --card:#26253f; --txt:#f4efe6; --mute:#a9a4c4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(120% 80% at 50% 0%, #2d2b4d 0%, var(--bg) 60%); color:var(--txt);
+    font-family:-apple-system, system-ui, "Segoe UI", sans-serif; min-height:100vh;
+    padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 28px); }
+  main { max-width:520px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-.5px; }
+  p.sub { color:var(--mute); margin:6px 0 24px; font-size:15px; }
+  a.card { display:flex; align-items:center; gap:16px; background:var(--card); border-radius:20px; padding:16px;
+    margin-bottom:12px; color:inherit; text-decoration:none; transition:transform .15s ease; }
+  a.card:active { transform:scale(.97); }
+  .ico { width:58px; height:58px; border-radius:16px; display:grid; place-items:center; font-size:28px; flex:none; }
+  .t { font-weight:700; font-size:18px; }
+  .d { color:var(--mute); font-size:14px; margin-top:3px; line-height:1.35; }
+  footer { color:var(--mute); font-size:12px; text-align:center; margin-top:24px; }
+</style>
 </head>
 <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+<main>
+  <h1>5 petits jeux</h1>
+  <p class="sub">Des prototypes pour trouver des idées, pas finis mais jouables. Joue, et garde celui qui te donne envie de recommencer.</p>
+
+  <a class="card" href="coupe/"><div class="ico" style="background:#ff8a7a">✂️</div>
+    <div><div class="t">Coupe</div><div class="d">Coupe chaque forme en deux moitiés parfaitement égales, d'un seul trait.</div></div></a>
+
+  <a class="card" href="ricochet/"><div class="ico" style="background:#ffb15e">🪨</div>
+    <div><div class="t">Ricochet</div><div class="d">Lance le galet et tape au bon moment pour enchaîner les ricochets.</div></div></a>
+
+  <a class="card" href="ombres/"><div class="ico" style="background:#8f86d9">🔦</div>
+    <div><div class="t">Ombres</div><div class="d">Fais tourner un objet bizarre jusqu'à ce que son ombre dessine quelque chose.</div></div></a>
+
+  <a class="card" href="rayons/"><div class="ico" style="background:#4fc3c9">💎</div>
+    <div><div class="t">Rayons</div><div class="d">Oriente les miroirs pour guider la lumière jusqu'aux cristaux.</div></div></a>
+
+  <a class="card" href="constellation/"><div class="ico" style="background:#3d4f9e">✨</div>
+    <div><div class="t">Constellation</div><div class="d">Relie toutes les étoiles d'un seul trait, sans lever le doigt.</div></div></a>
+
+  <footer>Concours de décembre 2026 · prototypes</footer>
+</main>
 </body>
 </html>

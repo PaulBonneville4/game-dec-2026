@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#070a1c">
+<title>Rayons</title>
+<style>
+  :root {
+    --bg: #070a1c;
+    --ink: #e9ecff;
+    --muted: rgba(200, 210, 255, 0.55);
+    --gold: #ffd68c;
+    --rose: #ff5c9a;
+    --blue: #50b4ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+    background: radial-gradient(120% 80% at 50% 0%, #141a44 0%, #0a0e26 45%, #05060f 100%) fixed var(--bg);
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  canvas#game { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  header {
+    position: fixed; left: 0; right: 0; top: 0;
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px) 0 calc(env(safe-area-inset-left) + 14px);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; pointer-events: none;
+  }
+  header > * { pointer-events: auto; }
+  a.back { color: var(--muted); text-decoration: none; font-size: 13px; padding: 8px 4px; justify-self: start; }
+  a.back:active { color: var(--ink); }
+  h1 {
+    margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase;
+    color: rgba(255, 230, 180, 0.85); text-shadow: 0 0 14px rgba(255, 200, 120, 0.45); padding-left: 0.32em;
+  }
+  .iconbtn {
+    justify-self: end; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(160, 175, 255, 0.18);
+    background: rgba(255, 255, 255, 0.04); color: var(--ink); font-size: 19px; line-height: 1; cursor: pointer;
+    display: grid; place-items: center; transition: transform .15s ease, background .2s;
+  }
+  .iconbtn:active { transform: scale(0.9) rotate(-40deg); background: rgba(255, 255, 255, 0.1); }
+  #info {
+    position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 58px);
+    text-align: center; pointer-events: none;
+  }
+  #lvname { font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
+  #lvname b { color: var(--ink); font-weight: 600; }
+  #stats { margin-top: 6px; display: flex; justify-content: center; align-items: center; gap: 14px; font-size: 14px; }
+  #moves { font-variant-numeric: tabular-nums; color: var(--ink); }
+  .stars { display: inline-flex; gap: 3px; }
+  .stars span { display: inline-flex; font-size: 15px; color: var(--gold); filter: drop-shadow(0 0 4px rgba(255, 200, 120, .6)); transition: color .3s, text-shadow .3s, transform .3s; }
+  .stars span.off { color: rgba(200, 210, 255, 0.18); filter: none; transform: scale(.85); }
+  footer {
+    position: fixed; left: 0; right: 0; bottom: 0; text-align: center; pointer-events: none;
+    padding: 0 18px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  #help { font-size: 13px; color: var(--muted); margin: 0 auto 14px; max-width: 320px; line-height: 1.4; transition: opacity .6s; }
+  #dots { display: flex; justify-content: center; gap: 10px; pointer-events: auto; }
+  #dots button {
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(160, 175, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03); color: rgba(200, 210, 255, 0.4); font: inherit; font-size: 11px; padding: 0; cursor: pointer;
+    transition: transform .2s, background .3s, box-shadow .3s;
+  }
+  #dots button.done { color: #1a1430; background: radial-gradient(circle at 40% 35%, #fff3d6, #ffc86e); border-color: transparent; box-shadow: 0 0 10px rgba(255, 200, 120, .35); }
+  #dots button.cur { transform: scale(1.18); border-color: rgba(255, 230, 180, .8); color: var(--ink); }
+  #dots button.done.cur { color: #1a1430; }
+  #dots button:disabled { opacity: .35; cursor: default; }
+  #win {
+    position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+    background: radial-gradient(circle at 50% 50%, rgba(10, 12, 40, 0.35), rgba(4, 5, 15, 0.7));
+  }
+  #win.show { opacity: 1; pointer-events: auto; }
+  .card {
+    width: min(300px, 82vw); padding: 26px 22px 20px; border-radius: 28px; text-align: center;
+    background: linear-gradient(180deg, rgba(36, 42, 96, 0.92), rgba(16, 19, 50, 0.95));
+    border: 1px solid rgba(255, 225, 170, 0.18);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(255, 190, 110, 0.12) inset;
+    transform: translateY(24px) scale(.92); transition: transform .5s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  #win.show .card { transform: none; }
+  .card h2 { margin: 0 0 4px; font-size: 22px; font-weight: 700; color: #fff4dc; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .bigstars { display: flex; justify-content: center; gap: 10px; margin: 16px 0 14px; }
+  .bigstars span { display: inline-flex; font-size: 44px; color: rgba(200, 210, 255, 0.15); transform: scale(.3); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.8, .4, 1), opacity .3s; }
+  .bigstars span.on { color: var(--gold); filter: drop-shadow(0 0 10px rgba(255, 200, 120, .8)); }
+  .bigstars span.pop { transform: scale(1); opacity: 1; }
+  .bigstars span:nth-child(2) { transform: translateY(-8px) scale(.3); }
+  .bigstars span.pop:nth-child(2) { transform: translateY(-8px) scale(1.12); }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .btn {
+    flex: 1; border: 0; border-radius: 999px; padding: 13px 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: transform .12s;
+  }
+  .btn:active { transform: scale(.95); }
+  .btn.main { background: linear-gradient(180deg, #ffe4a8, #ffb95c); color: #2a1a08; box-shadow: 0 6px 20px rgba(255, 180, 90, .35); flex: 1.6; }
+  .btn.ghost { background: rgba(255, 255, 255, .07); color: var(--ink); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header>
+  <a class="back" href="../index.html">← tous les jeux</a>
+  <h1>Rayons</h1>
+  <button class="iconbtn" id="reset" aria-label="Recommencer le niveau"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></svg></button>
+</header>
+<div id="info">
+  <div id="lvname">Niveau <b id="lvnum">1</b> · <span id="lvtitle"></span></div>
+  <div id="stats"><span id="moves">0 coup</span><span class="stars" id="livestars"><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span></span></div>
+</div>
+<footer>
+  <p id="help">Touchez les miroirs pour guider la lumière jusqu'aux cristaux.</p>
+  <div id="dots"></div>
+</footer>
+<div id="win">
+  <div class="card">
+    <h2 id="wintitle">Lumière !</h2>
+    <p id="winsub"></p>
+    <div class="bigstars" id="bigstars"><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span><span><svg viewBox="0 0 24 24" width="1em" height="1em"><path fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg></span></div>
+    <p id="winpar"></p>
+    <div class="row">
+      <button class="btn ghost" id="again">Rejouer</button>
+      <button class="btn main" id="next">Suivant →</button>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+/*LOGIC-START*/
+const LEVELS = [
+  { name: 'Premier reflet', map: [
+    '>../.',
+    '.....',
+    '.....',
+    '.o.\\.',
+    '.....'] },
+  { name: 'Deux éclats', map: [
+    'v....',
+    '.....',
+    '/.o./',
+    '.....',
+    '..o.\\'] },
+  { name: 'Le mur', map: [
+    '......',
+    '>.o./.',
+    '.#....',
+    '.\\.o\\#',
+    '......',
+    '.o..\\.'] },
+  { name: 'Prisme rose', map: [
+    '......',
+    '.\\.R.\\',
+    '.o....',
+    '>\\.r.\\',
+    '......',
+    '......'] },
+  { name: 'Partage', map: [
+    '.v....',
+    '...\\.o',
+    '......',
+    './.*..',
+    '......',
+    'o..\\..'] },
+  { name: 'Labyrinthe', map: [
+    '.......',
+    '>o./.\\o',
+    '.......',
+    '.\\.*.\\.',
+    '.......',
+    '.o...#.',
+    '.\\..o..'] },
+  { name: 'Deux couleurs', map: [
+    '.......',
+    '..\\./..',
+    '..R....',
+    '>o*....',
+    '..B....',
+    '.././.r',
+    '....b..'] },
+  { name: 'Aurore', map: [
+    '.v.....',
+    '.R.....',
+    './.r/..',
+    '.\\..*/.',
+    '.B.....',
+    '.b...r.',
+    '.\\.b.#.'] },
+];
+
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // 0 droite, 1 bas, 2 gauche, 3 haut
+const SRC = { '>': 0, 'v': 1, '<': 2, '^': 3 };
+const PRISM = { R: 'r', B: 'b', V: 'g' };
+
+function parseLevel(def) {
+  const rows = def.map.length, cols = def.map[0].length;
+  const cells = [];
+  const mirrors = [];
+  const crystals = [];
+  let source = null;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const ch = def.map[y][x];
+    let c = { t: 'empty' };
+    if (ch === '#') c = { t: 'wall' };
+    else if (ch === '/' || ch === '\\') { c = { t: 'mirror', s: ch === '/' ? 0 : 1, id: mirrors.length }; mirrors.push({ x, y }); }
+    else if (ch in SRC) { c = { t: 'source', d: SRC[ch] }; source = { x, y, d: SRC[ch] }; }
+    else if (ch === 'o' || ch === 'r' || ch === 'b' || ch === 'g') { c = { t: 'crystal', col: ch === 'o' ? null : ch, id: crystals.length }; crystals.push({ x, y, col: c.col }); }
+    else if (ch in PRISM) c = { t: 'prism', col: PRISM[ch] };
+    else if (ch === '*') c = { t: 'split' };
+    cells.push(c);
+  }
+  return { rows, cols, cells, mirrors, crystals, source, name: def.name };
+}
+
+// Trace le rayon. states[i] = 0 ('/') ou 1 ('\\') pour chaque miroir.
+// Renvoie segments (coordonnées en cases, d0/d1 = distance depuis la source) et impacts sur les cristaux.
+function trace(L, states) {
+  const segs = [], hits = [];
+  const seen = new Set();
+  const stack = [{ x: L.source.x, y: L.source.y, d: L.source.d, col: 'w', dist: 0 }];
+  let guard = 0;
+  while (stack.length && guard++ < 500) {
+    const b = stack.pop();
+    let { x, y, d, col, dist } = b;
+    let sx = x + 0.5, sy = y + 0.5, sd = dist;
+    if (b.edge) { sx = x + 0.5 + DIRS[d][0] * 0.5; sy = y + 0.5 + DIRS[d][1] * 0.5; }
+    for (;;) {
+      const key = x + ',' + y + ',' + d + ',' + col;
+      if (seen.has(key)) { segs.push({ x1: sx, y1: sy, x2: x + 0.5, y2: y + 0.5, d0: sd, d1: dist, col }); break; }
+      seen.add(key);
+      const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      if (nx < 0 || ny < 0 || nx >= L.cols || ny >= L.rows) {
+        segs.push({ x1: sx, y1: sy, x2: x + 0.5 + DIRS[d][0] * 0.5, y2: y + 0.5 + DIRS[d][1] * 0.5, d0: sd, d1: dist + 0.5, col, out: true });
+        break;
+      }
+      x = nx; y = ny; dist += 1;
+      const c = L.cells[y * L.cols + x];
+      if (c.t === 'wall' || c.t === 'source') {
+        segs.push({ x1: sx, y1: sy, x2: x + 0.5 - DIRS[d][0] * 0.42, y2: y + 0.5 - DIRS[d][1] * 0.42, d0: sd, d1: dist - 0.42, col, block: true });
+        break;
+      }
+      if (c.t === 'crystal') { hits.push({ id: c.id, col, dist }); continue; }
+      if (c.t === 'empty') continue;
+      segs.push({ x1: sx, y1: sy, x2: x + 0.5, y2: y + 0.5, d0: sd, d1: dist, col });
+      sx = x + 0.5; sy = y + 0.5; sd = dist;
+      if (c.t === 'mirror') {
+        const [dx, dy] = DIRS[d];
+        const nd = states[c.id] === 0 ? [-dy, -dx] : [dy, dx];
+        d = DIRS.findIndex(v => v[0] === nd[0] && v[1] === nd[1]);
+      } else if (c.t === 'prism') {
+        col = c.col;
+      } else if (c.t === 'split') {
+        stack.push({ x, y, d: (d + 1) % 4, col, dist });
+        d = (d + 3) % 4;
+      }
+    }
+  }
+  return { segs, hits };
+}
+
+function litSet(L, hits) {
+  const lit = new Array(L.crystals.length).fill(false);
+  for (const h of hits) { const c = L.crystals[h.id]; if (!c.col || c.col === h.col) lit[h.id] = true; }
+  return lit;
+}
+function isWin(L, states) { return litSet(L, trace(L, states).hits).every(Boolean); }
+
+// Solveur exhaustif : nombre minimal de miroirs à tourner depuis l'état initial.
+function solve(L) {
+  const n = L.mirrors.length, init = L.mirrors.map(m => L.cells[m.y * L.cols + m.x].s);
+  let best = null, count = 0;
+  for (let mask = 0; mask < (1 << n); mask++) {
+    const st = init.map((s, i) => (mask >> i) & 1 ? 1 - s : s);
+    if (isWin(L, st)) {
+      count++;
+      let k = 0; for (let i = 0; i < n; i++) if ((mask >> i) & 1) k++;
+      if (!best || k < best.moves) best = { moves: k, taps: L.mirrors.filter((_, i) => (mask >> i) & 1) };
+    }
+  }
+  return best && { ...best, solutions: count };
+}
+/*LOGIC-END*/
+
+// ---------- Palette ----------
+const COLORS = {
+  w: { glow: [255, 200, 120], core: [255, 248, 228] },
+  r: { glow: [255, 70, 150], core: [255, 215, 232] },
+  b: { glow: [60, 160, 255], core: [215, 238, 255] },
+  g: { glow: [80, 255, 170], core: [220, 255, 238] },
+};
+const CRYSTAL_OFF = [175, 185, 245];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const ease = {
+  outCubic: t => 1 - Math.pow(1 - t, 3),
+  outBack: t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+};
+
+// ---------- État ----------
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let board = { x: 0, y: 0, cs: 50 };
+let L = null, levelIndex = 0, states = [], moves = 0, par = 0;
+let path = { segs: [], hits: [] }, maxD = 0, reveal = 0;
+let mirrorAnim = [], crystalFx = [], particles = [], ripples = [];
+let won = false, wonAt = 0, firstTap = true, shake = 0;
+let stars = [];
+const SPEED = 15; // cases par seconde
+
+let save = { best: [] };
+try { save = JSON.parse(localStorage.getItem('rayons-save')) || save; } catch (e) {}
+const persist = () => { try { localStorage.setItem('rayons-save', JSON.stringify(save)); } catch (e) {} };
+const unlocked = () => { let u = 0; while (u < LEVELS.length - 1 && save.best[u]) u++; return u; };
+
+const PARS = LEVELS.map(d => solve(parseLevel(d)).moves);
+
+function starsFor(m, p) { return m <= p ? 3 : m <= p + 2 ? 2 : 1; }
+
+// ---------- Audio (WebAudio synthétisé, seulement après un geste) ----------
+let AC = null;
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, t0, dur, gain, type = 'sine') {
+  const a = AC; if (!a) return;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const NOTES = [1046.5, 1174.7, 1318.5, 1568, 1760, 2093];
+function sndCrystal(i) {
+  if (!AC) return; const t = AC.currentTime, f = NOTES[i % NOTES.length];
+  tone(f, t, 1.3, 0.12); tone(f * 2.01, t, 0.6, 0.04); tone(f * 3.98, t, 0.25, 0.015);
+}
+function sndTap() {
+  if (!AC) return; const t = AC.currentTime;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.08);
+  g.gain.setValueAtTime(0.09, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.1);
+  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.12);
+}
+function sndWin() {
+  if (!AC) return; const t = AC.currentTime;
+  [784, 988, 1175, 1568, 1976].forEach((f, i) => { tone(f, t + i * 0.09, 1.4, 0.09); tone(f * 2, t + i * 0.09, 0.5, 0.02); });
+}
+const buzz = p => {
+  try {
+    if (!navigator.vibrate || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
+    navigator.vibrate(p);
+  } catch (e) {}
+};
+
+// ---------- Niveaux ----------
+function loadLevel(i, keepFx) {
+  levelIndex = i;
+  L = parseLevel(LEVELS[i]);
+  states = L.mirrors.map(m => L.cells[m.y * L.cols + m.x].s);
+  mirrorAnim = states.map(s => ({ from: s ? 45 : -45, to: s ? 45 : -45, t0: 0 }));
+  crystalFx = L.crystals.map(() => ({ lit: false, t: 0, on: 0 }));
+  par = PARS[i]; moves = 0; won = false; reveal = 0;
+  if (!keepFx) particles = [];
+  ripples = [];
+  retrace();
+  layout();
+  document.getElementById('win').classList.remove('show');
+  updateHud();
+}
+function retrace() {
+  path = trace(L, states);
+  maxD = path.segs.reduce((m, s) => Math.max(m, s.d1), 0);
+}
+
+function tapMirror(id) {
+  const m = L.mirrors[id];
+  // le rayon reste identique jusqu'au miroir : on ne rejoue l'animation qu'à partir de là
+  let hitD = Infinity;
+  for (const s of path.segs) if (Math.abs(s.x2 - m.x - 0.5) < 1e-6 && Math.abs(s.y2 - m.y - 0.5) < 1e-6) hitD = Math.min(hitD, s.d1);
+  states[id] = 1 - states[id];
+  const a = mirrorAnim[id], now = performance.now();
+  const cur = mirrorAngle(id, now);
+  a.from = cur; a.to = a.to + 90; a.t0 = now;
+  moves++;
+  retrace();
+  if (hitD < Infinity) reveal = Math.min(reveal, hitD);
+  ripples.push({ x: m.x + 0.5, y: m.y + 0.5, t0: now });
+  sndTap(); buzz(8);
+  if (firstTap) { firstTap = false; }
+  updateHud();
+}
+function mirrorAngle(id, now) {
+  const a = mirrorAnim[id]; const t = Math.min(1, (now - a.t0) / 260);
+  return a.from + (a.to - a.from) * ease.outBack(t);
+}
+
+// ---------- HUD ----------
+const $ = id => document.getElementById(id);
+function updateHud() {
+  $('lvnum').textContent = levelIndex + 1;
+  $('lvtitle').textContent = L.name;
+  $('moves').textContent = moves + (moves > 1 ? ' coups' : ' coup');
+  const s = starsFor(Math.max(moves, par), par);
+  [...$('livestars').children].forEach((el, i) => el.classList.toggle('off', i >= s));
+  const dots = $('dots');
+  if (dots.children.length !== LEVELS.length) {
+    dots.innerHTML = '';
+    LEVELS.forEach((_, i) => {
+      const b = document.createElement('button'); b.textContent = i + 1;
+      b.addEventListener('click', () => { audio(); loadLevel(i); });
+      dots.appendChild(b);
+    });
+  }
+  const u = unlocked();
+  [...dots.children].forEach((b, i) => {
+    b.classList.toggle('done', !!save.best[i]);
+    b.classList.toggle('cur', i === levelIndex);
+    b.disabled = i > u && !save.best[i];
+    b.setAttribute('aria-label', 'Niveau ' + (i + 1));
+  });
+  $('help').style.opacity = levelIndex < 2 ? 1 : 0.55;
+}
+
+function onWin() {
+  won = true; wonAt = performance.now();
+  const s = starsFor(moves, par);
+  save.best[levelIndex] = Math.max(save.best[levelIndex] || 0, s); persist();
+  sndWin(); buzz([18, 40, 18]);
+  L.crystals.forEach(c => burst(c.x + 0.5, c.y + 0.5, crystalColor(c, true), 26, 1.6));
+  setTimeout(() => {
+    if (!won) return;
+    const last = levelIndex === LEVELS.length - 1;
+    $('wintitle').textContent = last ? 'Toutes les aurores brillent !' : ['Lumière !', 'Éblouissant !', 'Parfait !'][s - 1];
+    $('winsub').textContent = `Niveau ${levelIndex + 1} réussi en ${moves} ${moves > 1 ? 'coups' : 'coup'}`;
+    $('winpar').textContent = s === 3 ? 'Le minimum possible !' : `Possible en ${par} coups`;
+    $('next').textContent = last ? 'Recommencer' : 'Suivant →';
+    const bs = [...$('bigstars').children];
+    bs.forEach(el => el.className = '');
+    $('win').classList.add('show');
+    bs.forEach((el, i) => setTimeout(() => {
+      el.className = 'pop' + (i < s ? ' on' : '');
+      if (i < s && AC) tone(NOTES[i + 2] * 2, AC.currentTime, 0.5, 0.05);
+    }, 250 + i * 180));
+    updateHud();
+  }, 850);
+}
+
+$('reset').addEventListener('click', () => { audio(); loadLevel(levelIndex); });
+$('again').addEventListener('click', () => { audio(); loadLevel(levelIndex); });
+$('next').addEventListener('click', () => { audio(); loadLevel(levelIndex === LEVELS.length - 1 ? 0 : levelIndex + 1, true); });
+
+// ---------- Entrées ----------
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  audio();
+  if (won) return;
+  const gx = Math.floor((e.clientX - board.x) / board.cs), gy = Math.floor((e.clientY - board.y) / board.cs);
+  if (gx < 0 || gy < 0 || gx >= L.cols || gy >= L.rows) return;
+  const c = L.cells[gy * L.cols + gx];
+  if (c.t === 'mirror') tapMirror(c.id);
+  else { shake = 1; buzz(4); }
+});
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault());
+
+// ---------- Mise en page ----------
+function layout() {
+  DPR = Math.min(window.devicePixelRatio || 1, 3);
+  W = window.innerWidth; H = window.innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (!L) return;
+  const top = $('info').getBoundingClientRect().bottom + 14;
+  const bottom = $('help').getBoundingClientRect().top - 14;
+  const availW = Math.min(W, 560) - 48, availH = Math.max(120, bottom - top);
+  const cs = Math.floor(Math.min(availW / L.cols, availH / L.rows, 78));
+  board.cs = cs;
+  board.x = Math.round((W - cs * L.cols) / 2);
+  board.y = Math.round(top + (availH - cs * L.rows) / 2);
+  if (!stars.length || stars.w !== W || stars.h !== H) {
+    stars = []; stars.w = W; stars.h = H;
+    const n = Math.round(W * H / 6000);
+    for (let i = 0; i < n; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + 0.3, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5 });
+  }
+}
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+
+// ---------- Particules ----------
+function burst(x, y, col, n, power = 1) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = (0.8 + Math.random() * 2.2) * power;
+    particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 0.6 + Math.random() * 0.6, col, r: 0.03 + Math.random() * 0.05 });
+  }
+}
+function crystalColor(c, lit) {
+  if (c.col) return COLORS[c.col].glow;
+  return lit ? COLORS.w.glow : CRYSTAL_OFF;
+}
+
+// ---------- Dessin ----------
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawStars(t) {
+  for (const s of stars) {
+    const a = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 0.001 * s.s + s.p));
+    ctx.fillStyle = `rgba(200,210,255,${a})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+  }
+}
+
+function drawBoard() {
+  const { cs } = board, w = cs * L.cols, h = cs * L.rows;
+  roundRect(-10, -10, w + 20, h + 20, 22);
+  const g = ctx.createLinearGradient(0, -10, 0, h + 10);
+  g.addColorStop(0, 'rgba(70,80,170,0.12)'); g.addColorStop(1, 'rgba(30,35,90,0.10)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(150,165,255,0.10)'; ctx.lineWidth = 1; ctx.stroke();
+  // repères de grille : petits points aux centres
+  ctx.fillStyle = 'rgba(170,185,255,0.10)';
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
+    if (L.cells[y * L.cols + x].t !== 'empty') continue;
+    ctx.beginPath(); ctx.arc((x + 0.5) * cs, (y + 0.5) * cs, cs * 0.035, 0, 6.283); ctx.fill();
+  }
+}
+
+function drawWall(x, y, cs) {
+  const p = cs * 0.1;
+  roundRect(x * cs + p, y * cs + p, cs - 2 * p, cs - 2 * p, cs * 0.18);
+  const g = ctx.createLinearGradient(0, y * cs, 0, (y + 1) * cs);
+  g.addColorStop(0, '#2a3168'); g.addColorStop(1, '#161a3d');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = 'rgba(160,175,255,0.18)'; ctx.lineWidth = 1.2; ctx.stroke();
+}
+
+function drawSource(x, y, d, cs, t) {
+  const cx = (x + 0.5) * cs, cy = (y + 0.5) * cs, r = cs * 0.24;
+  const pulse = 1 + 0.06 * Math.sin(t * 0.004);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.6 * pulse);
+  halo.addColorStop(0, 'rgba(255,200,120,0.55)'); halo.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, r * 2.6 * pulse, 0, 6.283); ctx.fill();
+  ctx.restore();
+  const [dx, dy] = DIRS[d];
+  // bec indiquant la direction
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = '#ffd58f';
+  ctx.beginPath(); ctx.moveTo(r * 1.45, 0); ctx.lineTo(r * 0.55, -r * 0.62); ctx.lineTo(r * 0.55, r * 0.62); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+  g.addColorStop(0, '#fffaf0'); g.addColorStop(0.6, '#ffd890'); g.addColorStop(1, '#f0a050');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283); ctx.fill();
+}
+
+function drawMirror(id, cs, t) {
+  const m = L.mirrors[id], cx = (m.x + 0.5) * cs, cy = (m.y + 0.5) * cs;
+  // disque tactile
+  const hint = (levelIndex === 0 && firstTap) ? 0.06 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.005)) : 0.045;
+  ctx.fillStyle = `rgba(180,195,255,${hint})`;
+  ctx.beginPath(); ctx.arc(cx, cy, cs * 0.42, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(180,195,255,0.12)'; ctx.lineWidth = 1; ctx.stroke();
+  const ang = mirrorAngle(id, t) * Math.PI / 180;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+  const len = cs * 0.8, th = Math.max(4, cs * 0.12);
+  roundRect(-len / 2, -th / 2, len, th, th / 2);
+  const g = ctx.createLinearGradient(0, -th / 2, 0, th / 2);
+  g.addColorStop(0, '#f4f7ff'); g.addColorStop(0.5, '#b8c4f0'); g.addColorStop(1, '#6d7ab8');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+}
+
+function gemPath(cx, cy, r) {
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.78, cy - r * 0.25); ctx.lineTo(cx + r * 0.5, cy + r * 0.8);
+  ctx.lineTo(cx - r * 0.5, cy + r * 0.8); ctx.lineTo(cx - r * 0.78, cy - r * 0.25); ctx.closePath();
+}
+
+function drawCrystal(c, fx, cs, t) {
+  const cx = (c.x + 0.5) * cs, cy = (c.y + 0.5) * cs;
+  const on = fx.on; // 0..1 lissé
+  const pop = fx.lit ? 1 + 0.25 * Math.sin(Math.min(1, (t - fx.t) / 380) * Math.PI) : 1;
+  const r = cs * 0.3 * pop;
+  const col = crystalColor(c, true);
+  if (on > 0.01) {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const R = cs * (0.9 + 0.08 * Math.sin(t * 0.003 + c.x));
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    halo.addColorStop(0, rgba(col, 0.55 * on)); halo.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+  gemPath(cx, cy, r);
+  const base = c.col ? COLORS[c.col].glow : CRYSTAL_OFF;
+  const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+  if (on > 0.01) {
+    const core = c.col ? COLORS[c.col].core : COLORS.w.core;
+    g.addColorStop(0, rgba([255, 255, 255], 0.35 + 0.65 * on)); g.addColorStop(0.5, rgba(core, 0.3 + 0.7 * on)); g.addColorStop(1, rgba(col, 0.25 + 0.75 * on));
+  } else {
+    g.addColorStop(0, rgba(base, 0.22)); g.addColorStop(1, rgba(base, 0.06));
+  }
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = rgba(base, 0.55 + 0.45 * on); ctx.lineWidth = Math.max(1.5, cs * 0.035); ctx.lineJoin = 'round'; ctx.stroke();
+  // facettes
+  ctx.strokeStyle = rgba([255, 255, 255], 0.12 + 0.3 * on); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.78, cy - r * 0.25); ctx.lineTo(cx + r * 0.78, cy - r * 0.25);
+  ctx.moveTo(cx, cy - r); ctx.lineTo(cx - r * 0.28, cy - r * 0.25); ctx.lineTo(cx, cy + r * 0.8);
+  ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.28, cy - r * 0.25); ctx.lineTo(cx, cy + r * 0.8); ctx.stroke();
+}
+
+function drawPrism(x, y, col, cs, t) {
+  const cx = (x + 0.5) * cs, cy = (y + 0.5) * cs, r = cs * 0.32;
+  const c = COLORS[col].glow;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 0.6);
+  halo.addColorStop(0, rgba(c, 0.22)); halo.addColorStop(1, rgba(c, 0));
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.6, 0, 6.283); ctx.fill();
+  ctx.restore();
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * 2.094; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 1.0 + r * 0.12; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath();
+  ctx.fillStyle = rgba(c, 0.28); ctx.fill();
+  ctx.strokeStyle = rgba(c, 0.95); ctx.lineWidth = Math.max(2, cs * 0.05); ctx.lineJoin = 'round'; ctx.stroke();
+}
+
+function drawSplit(x, y, cs, t) {
+  const cx = (x + 0.5) * cs, cy = (y + 0.5) * cs, r = cs * 0.26;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
+  roundRect(-r, -r, 2 * r, 2 * r, r * 0.35);
+  ctx.fillStyle = 'rgba(160,230,255,0.14)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(190,240,255,0.85)'; ctx.lineWidth = Math.max(1.5, cs * 0.04); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.07, 0, 6.283); ctx.fill();
+}
+
+function drawBeam(t) {
+  const cs = board.cs;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  const flick = 0.92 + 0.08 * Math.sin(t * 0.017) * Math.sin(t * 0.0071);
+  const passes = [[0.62, 0.07], [0.3, 0.16], [0.13, 0.5]];
+  const visible = [];
+  for (const s of path.segs) {
+    if (s.d0 >= reveal) continue;
+    const k = Math.min(1, (reveal - s.d0) / Math.max(1e-6, s.d1 - s.d0));
+    visible.push({ s, x1: s.x1 * cs, y1: s.y1 * cs, x2: (s.x1 + (s.x2 - s.x1) * k) * cs, y2: (s.y1 + (s.y2 - s.y1) * k) * cs, full: k >= 1 });
+  }
+  for (const [wf, a] of passes) {
+    for (const v of visible) {
+      ctx.strokeStyle = rgba(COLORS[v.s.col].glow, a * flick); ctx.lineWidth = cs * wf;
+      ctx.beginPath(); ctx.moveTo(v.x1, v.y1); ctx.lineTo(v.x2, v.y2); ctx.stroke();
+    }
+  }
+  for (const v of visible) {
+    ctx.strokeStyle = rgba(COLORS[v.s.col].core, 0.95); ctx.lineWidth = Math.max(1.5, cs * 0.045);
+    ctx.beginPath(); ctx.moveTo(v.x1, v.y1); ctx.lineTo(v.x2, v.y2); ctx.stroke();
+    // tête du rayon / impact sur un mur
+    if (!v.full || v.s.block) {
+      const R = cs * (v.full ? 0.22 : 0.3);
+      const g = ctx.createRadialGradient(v.x2, v.y2, 0, v.x2, v.y2, R);
+      g.addColorStop(0, rgba(COLORS[v.s.col].core, 0.9)); g.addColorStop(1, rgba(COLORS[v.s.col].glow, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(v.x2, v.y2, R, 0, 6.283); ctx.fill();
+    }
+  }
+  // étincelles qui voyagent le long du rayon
+  for (const v of visible) {
+    if (!v.full) continue;
+    const len = v.s.d1 - v.s.d0;
+    const ph = ((t * 0.003 * SPEED / 6) - v.s.d0) % 1; const p = (ph + 1) % 1;
+    for (let u = p; u < len; u += 1) {
+      const k = u / len, x = v.x1 + (v.x2 - v.x1) * k, y = v.y1 + (v.y2 - v.y1) * k;
+      ctx.fillStyle = rgba(COLORS[v.s.col].core, 0.35);
+      ctx.beginPath(); ctx.arc(x, y, cs * 0.04, 0, 6.283); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  reveal = Math.min(maxD, reveal + dt * SPEED);
+  // cristaux : allumés si le rayon de la bonne couleur les a atteints
+  const litNow = new Array(L.crystals.length).fill(false);
+  for (const h of path.hits) { const c = L.crystals[h.id]; if (h.dist <= reveal && (!c.col || c.col === h.col)) litNow[h.id] = true; }
+  let litCount = 0;
+  crystalFx.forEach((fx, i) => {
+    if (litNow[i] && !fx.lit) {
+      fx.lit = true; fx.t = now;
+      const c = L.crystals[i];
+      burst(c.x + 0.5, c.y + 0.5, crystalColor(c, true), 14);
+      sndCrystal(crystalFx.filter(f => f.lit).length - 1); buzz(14);
+    } else if (!litNow[i] && fx.lit) fx.lit = false;
+    fx.on += ((fx.lit ? 1 : 0) - fx.on) * Math.min(1, dt * (fx.lit ? 10 : 6));
+    if (fx.lit) litCount++;
+  });
+  if (!won && litCount === L.crystals.length && reveal >= maxD - 1e-6) onWin();
+
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawStars(now);
+  shake *= Math.pow(0.001, dt);
+  const sx = shake > 0.02 ? Math.sin(now * 0.08) * shake * 3 : 0;
+  ctx.translate(board.x + sx, board.y);
+  drawBoard();
+  const cs = board.cs;
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
+    const c = L.cells[y * L.cols + x];
+    if (c.t === 'wall') drawWall(x, y, cs);
+    else if (c.t === 'prism') drawPrism(x, y, c.col, cs, now);
+    else if (c.t === 'split') drawSplit(x, y, cs, now);
+  }
+  drawBeam(now);
+  for (let i = 0; i < L.mirrors.length; i++) drawMirror(i, cs, now);
+  L.crystals.forEach((c, i) => drawCrystal(c, crystalFx[i], cs, now));
+  drawSource(L.source.x, L.source.y, L.source.d, cs, now);
+  // ondes de tap
+  for (const r of ripples) {
+    const k = (now - r.t0) / 450; if (k >= 1) continue;
+    ctx.strokeStyle = `rgba(210,220,255,${0.45 * (1 - k)})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(r.x * cs, r.y * cs, cs * (0.42 + 0.25 * ease.outCubic(k)), 0, 6.283); ctx.stroke();
+  }
+  ripples = ripples.filter(r => now - r.t0 < 450);
+  // particules
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of particles) {
+    p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy = p.vy * 0.94 + dt * 0.6;
+    const a = Math.max(0, 1 - p.life / p.max);
+    ctx.fillStyle = rgba(p.col, a); ctx.beginPath(); ctx.arc(p.x * cs, p.y * cs, p.r * cs * (0.5 + a), 0, 6.283); ctx.fill();
+  }
+  particles = particles.filter(p => p.life < p.max);
+  ctx.globalCompositeOperation = 'source-over';
+  requestAnimationFrame(frame);
+}
+
+// Petit crochet pour les tests automatisés
+window.__rayons = {
+  get level() { return levelIndex; }, get moves() { return moves; }, get won() { return won; },
+  cellCenter: (x, y) => ({ x: board.x + (x + 0.5) * board.cs, y: board.y + (y + 0.5) * board.cs }),
+  load: i => loadLevel(i), solve: i => solve(parseLevel(LEVELS[i])),
+};
+
+loadLevel(Math.min(unlocked(), LEVELS.length - 1));
+requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+</body>
+</html>
