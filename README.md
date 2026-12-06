@@ -1,4 +1,4 @@
-# 5 petits jeux
+# 10 petits jeux
 
 Prototypes jouables (HTML/JS sans dépendance), pour trouver l'idée du jeu du concours de décembre 2026.
 
