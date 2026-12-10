@@ -241,13 +241,17 @@
   #whelp .btn{height:44px;font-size:14px;padding:0 14px;flex:1}
   #wAgain.hide{display:none}
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}
+  /* mode embed (fil) : pas de navigation propre, la carte de fin est remplacée par celle du fil */
+  html.embed #back{visibility:hidden}
+  html.embed #lvls{display:none}
+  html.embed #win{display:none}
 </style>
 </head>
 <body>
 <div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div id="floor"></div><div id="flash"></div></div>
 
 <header id="top">
-  <a id="back" href="../index.html"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7H2.5M6.5 2.5 2 7l4.5 4.5"/></svg>tous les jeux</a>
+  <a id="back" href="../labo/"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7H2.5M6.5 2.5 2 7l4.5 4.5"/></svg>tous les jeux</a>
   <h1>Beat</h1>
   <div id="lvlnum">1/8</div>
 </header>
@@ -355,6 +359,11 @@ const LEVELS = [
 
 const vib = p => { try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(p); } catch (e) {} };
 const SAVE_KEY = 'beat2';
+/* fil : ?level=N (à partir de 1) force le niveau, ?embed=1 masque la navigation */
+const QS = new URLSearchParams(location.search);
+const EMBED = QS.get('embed') === '1';
+if (EMBED) document.documentElement.classList.add('embed');
+const FORCED = parseInt(QS.get('level'), 10) > 0 ? Math.min(parseInt(QS.get('level'), 10), LEVELS.length) - 1 : -1;
 const save = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && Array.isArray(o.stars)) return o; } catch (e) {} return { stars: [], best: [] }; })();
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -842,7 +851,7 @@ $('#hTrack').addEventListener('click', () => { initAudio(); loadLevel(lv, 'track
 $('#start').addEventListener('pointerdown', e => {
   e.preventDefault(); initAudio();
   $('#start').classList.remove('show'); vib(10);
-  setTimeout(() => loadLevel(unlocked()), 250);
+  setTimeout(() => loadLevel(FORCED >= 0 ? FORCED : unlocked()), 250);
 });
 document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); }, true);
 document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
@@ -854,6 +863,11 @@ document.querySelectorAll('.sts[data-n]').forEach(el => { el.outerHTML = stars(+
 // écran d'accueil : grille décorative derrière le voile
 grid = INS.map(() => Array(STEPS).fill(0)); buildLevelDots(); buildBoard(); renderHud();
 board.classList.add('hidden'); $('#bCheck').disabled = $('#bClear').disabled = $('#bReplay').disabled = true;
+
+// fil : annonce le niveau et son objectif au parent
+if (FORCED >= 0) { lv = FORCED; $('#lvlnum').textContent = (lv + 1) + '/' + LEVELS.length; }
+try { if (parent !== window) parent.postMessage({ gd: 'ready', game: 'beat', level: lv + 1, title: LEVELS[lv].title,
+  goal: 'Écoute le groove puis recompose-le' + (LEVELS[lv].ins.length > 1 ? ' sur ' + LEVELS[lv].ins.length + ' pistes' : '') }, '*'); } catch (e) {}
 
 /* ---------- crochet de debug (QA) ---------- */
 window.__beat = {

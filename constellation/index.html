@@ -102,13 +102,15 @@
   #map h3 { margin: 0; font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-style: italic; font-weight: 400; font-size: 24px; color: var(--gold); }
   #map p { margin: 4px 0 6px; font-size: 13px; opacity: .6; }
   #mapc { flex: 1; width: 100%; max-width: 520px; min-height: 0; touch-action: none; }
+  html.embed .back, html.embed #mapBtn { visibility: hidden; }
+  html.embed #win, html.embed #map { display: none; }
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
 
 <header>
-  <a class="back" href="../index.html">← tous les jeux</a>
+  <a class="back" href="../labo/">← tous les jeux</a>
   <div class="title"><b>Constellation</b><span id="lvl">I</span></div>
   <button class="chip" id="mapBtn" aria-label="Carte du ciel"><i><svg class="st" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z"/></svg></i><span id="count">0/10</span></button>
 </header>
@@ -257,6 +259,18 @@ let save = { solved: LEVELS.map(() => false), cur: 0, sound: true };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && Array.isArray(s.solved)) save = Object.assign(save, s); } catch (e) {}
 function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 const unlocked = i => save.solved[i] || i === 0 || save.solved[i - 1];
+
+/* ================= Fil (adaptateur minimal, en attendant Constellation v2) =================
+   ?level=N (à partir de 1) force le niveau, ?embed=1 masque la navigation (retour, carte du ciel, carte de victoire).
+   Fin de niveau : parent.postMessage({ gd:'end', game:'constellation', level, score, stars }, '*').
+   Score = 100 par lien − 15 % par trait raté (plancher 40 %) ; ★★★ sans faute, ★★ ≤ 2 ratés, ★ sinon. */
+const QS = new URLSearchParams(location.search);
+const EMBED = QS.get('embed') === '1';
+const FORCED = parseInt(QS.get('level'), 10) > 0 ? Math.min(parseInt(QS.get('level'), 10), LEVELS.length) - 1 : -1;
+if (EMBED) document.documentElement.classList.add('embed');
+const tell = m => { try { if (parent !== window) parent.postMessage(Object.assign({ game: 'constellation' }, m), '*'); } catch (e) {} };
+const levelScore = (edges, fails) => Math.round(edges * 100 * Math.max(.4, 1 - .15 * fails));
+const levelStars = fails => fails === 0 ? 3 : fails <= 2 ? 2 : 1;
 
 /* ================= Son (WebAudio synthétisé, après un geste) ================= */
 let ac = null;
@@ -444,6 +458,7 @@ function win(now) {
   $('winName').textContent = L.name;
   const last = G.lvl === LEVELS.length - 1;
   $('nextBtn').textContent = last ? 'Voir le ciel' : 'Suivante →';
+  tell({ gd: 'end', level: G.lvl + 1, score: levelScore(L.edges.length, G.fails), stars: levelStars(G.fails) });
   setTimeout(() => { if (G.mode === 'won') { $('foot').classList.add('off'); $('win').classList.add('show'); } }, 1100);
 }
 
@@ -744,13 +759,14 @@ function frame(now) {
 
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-loadLevel(unlocked(save.cur) ? save.cur : 0);
+loadLevel(FORCED >= 0 ? FORCED : unlocked(save.cur) ? save.cur : 0);
+tell({ gd: 'ready', level: G.lvl + 1, title: LEVELS[G.lvl].name, goal: 'Relie les ' + LEVELS[G.lvl].edges.length + ' liens d’un seul trait, sans lever le doigt' });
 resize();
 requestAnimationFrame(frame);
 
 // Accès pour les tests automatisés
 window.__constellation = {
-  LEVELS, ANALYSES, analyse, eulerPath, load: loadLevel,
+  LEVELS, ANALYSES, analyse, eulerPath, load: loadLevel, win: () => win(performance.now()),
   state: () => ({ lvl: G.lvl, mode: G.mode, used: G.order.length, total: LEVELS[G.lvl].edges.length, path: G.path.slice() }),
   screen: i => [SX(LEVELS[G.lvl].nodes[i]), SY(LEVELS[G.lvl].nodes[i])],
 };

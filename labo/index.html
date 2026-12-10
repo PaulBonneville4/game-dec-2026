@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1a2e">
+<title>Le labo — 10 prototypes</title>
+<style>
+  :root { --bg:#1b1a2e; --card:#26253f; --txt:#f4efe6; --mute:#a9a4c4; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:radial-gradient(120% 80% at 50% 0%, #2d2b4d 0%, var(--bg) 60%); color:var(--txt);
+    font-family:-apple-system, system-ui, "Segoe UI", sans-serif; min-height:100vh;
+    padding:calc(env(safe-area-inset-top) + 28px) 18px calc(env(safe-area-inset-bottom) + 28px); }
+  main { max-width:520px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-.5px; }
+  p.sub { color:var(--mute); margin:6px 0 24px; font-size:15px; }
+  a.card { display:flex; align-items:center; gap:16px; background:var(--card); border-radius:20px; padding:16px;
+    margin-bottom:12px; color:inherit; text-decoration:none; transition:transform .15s ease; }
+  a.card:active { transform:scale(.97); }
+  .ico { width:58px; height:58px; border-radius:16px; display:grid; place-items:center; font-size:28px; flex:none; }
+  .t { font-weight:700; font-size:18px; }
+  .d { color:var(--mute); font-size:14px; margin-top:3px; line-height:1.35; }
+  h2 { font-size:15px; color:var(--mute); text-transform:uppercase; letter-spacing:1.5px; margin:28px 0 12px; }
+  a.up { display:inline-block; color:var(--mute); text-decoration:none; font-size:14px; font-weight:600; margin-bottom:14px; }
+  footer { color:var(--mute); font-size:12px; text-align:center; margin-top:24px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="up" href="../">← Le fil</a>
+  <h1>Le labo · 10 prototypes</h1>
+  <p class="sub">Des prototypes pour trouver des idées, pas finis mais jouables. Joue, et garde celui qui te donne envie de recommencer.</p>
+
+  <a class="card" href="../coupe/"><div class="ico" style="background:#ff8a7a">✂️</div>
+    <div><div class="t">Coupe</div><div class="d">Coupe chaque forme en deux moitiés parfaitement égales, d'un seul trait.</div></div></a>
+
+  <a class="card" href="../ricochet/"><div class="ico" style="background:#ffb15e">🪨</div>
+    <div><div class="t">Ricochet</div><div class="d">Lance le galet et tape au bon moment pour enchaîner les ricochets.</div></div></a>
+
+  <a class="card" href="../ombres/"><div class="ico" style="background:#8f86d9">🔦</div>
+    <div><div class="t">Ombres</div><div class="d">Fais tourner un objet bizarre jusqu'à ce que son ombre dessine quelque chose.</div></div></a>
+
+  <a class="card" href="../rayons/"><div class="ico" style="background:#4fc3c9">💎</div>
+    <div><div class="t">Rayons</div><div class="d">Oriente les miroirs pour guider la lumière jusqu'aux cristaux.</div></div></a>
+
+  <a class="card" href="../constellation/"><div class="ico" style="background:#3d4f9e">✨</div>
+    <div><div class="t">Constellation</div><div class="d">Relie toutes les étoiles d'un seul trait, sans lever le doigt.</div></div></a>
+
+  <h2>Série 2</h2>
+
+  <a class="card" href="../des/"><div class="ico" style="background:#3f9a6b">🎲</div>
+    <div><div class="t">Dés</div><div class="d">Relance ou encaisse ? Fais 1 et tu perds tout. Le premier à 100 gagne.</div></div></a>
+
+  <a class="card" href="../trace/"><div class="ico" style="background:#e8d9b8">✍️</div>
+    <div><div class="t">Trace</div><div class="d">Un dessin apparaît puis s'efface : redessine-le de mémoire.</div></div></a>
+
+  <a class="card" href="../nuages/"><div class="ico" style="background:#f7a8c4">☁️</div>
+    <div><div class="t">Nuages</div><div class="d">Réchauffe les nuages grincheux au rayon de soleil jusqu'à ce qu'ils sourient.</div></div></a>
+
+  <a class="card" href="../bille/"><div class="ico" style="background:#b9804a">⚪</div>
+    <div><div class="t">Bille</div><div class="d">Penche ton téléphone pour guider la bille en évitant les trous.</div></div></a>
+
+  <a class="card" href="../beat/"><div class="ico" style="background:#7b5cff">🎧</div>
+    <div><div class="t">Beat</div><div class="d">Écoute le rythme après le décompte, recompose-le, vise les 3 étoiles.</div></div></a>
+
+  <footer>Concours de décembre 2026 · prototypes</footer>
+</main>
+</body>
+</html>

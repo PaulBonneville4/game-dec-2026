@@ -75,6 +75,8 @@
     box-shadow: 0 5px 0 #b56c10, 0 10px 22px rgba(0,0,0,.3); cursor: pointer; touch-action: manipulation;
     display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: transform .1s ease, box-shadow .1s ease;
   }
+  html.embed #top a { visibility: hidden; }
+  html.embed #end { display: none; }
   #again:active { transform: translateY(4px); box-shadow: 0 1px 0 #b56c10; }
 </style>
 </head>
@@ -83,7 +85,7 @@
   <canvas id="cv"></canvas>
   <div id="probe"></div>
   <div id="top">
-    <a href="../index.html"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 2.5 4 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>tous les jeux</a>
+    <a href="../labo/"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 2.5 4 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>tous les jeux</a>
     <span id="title">Dés</span>
     <span id="wins"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v4a4 4 0 0 1-8 0z" fill="#ffc547"/><path d="M4 3.5H2.2a2.3 2.3 0 0 0 2.4 3M12 3.5h1.8a2.3 2.3 0 0 1-2.4 3" fill="none" stroke="#ffc547" stroke-width="1.4"/><rect x="7" y="9.5" width="2" height="2.5" fill="#ffc547"/><rect x="4.5" y="12" width="7" height="2.2" rx="1" fill="#ffc547"/></svg>Victoires <b id="winsN">0</b></span>
   </div>
@@ -106,7 +108,16 @@
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap'), bankBtn = $('bank');
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-const SPEED = Math.max(0.25, Math.min(10, parseFloat(new URLSearchParams(location.search).get('speed')) || 1));
+const QS = new URLSearchParams(location.search);
+const SPEED = Math.max(0.25, Math.min(10, parseFloat(QS.get('speed')) || 1));
+// Adaptateur minimal pour le fil (en attendant Dés v2) : ?level=N fixe l'objectif de points, ?embed=1 masque la navigation.
+// Fin de partie : parent.postMessage({ gd:'end', game:'des', level, score, stars (0 = perdu) }, '*').
+const DES_LEVELS = [{ goal: 40 }, { goal: 70 }, { goal: 100 }];
+const LEVEL = Math.max(1, Math.min(DES_LEVELS.length, parseInt(QS.get('level'), 10) || DES_LEVELS.length));
+const GOAL = DES_LEVELS[LEVEL - 1].goal;
+const EMBED = QS.get('embed') === '1';
+if (EMBED) document.documentElement.classList.add('embed');
+const tell = m => { try { if (parent !== window) parent.postMessage(Object.assign({ game: 'des', level: LEVEL }, m), '*'); } catch (e) {} };
 const COL = { gold: '#ffc547', coral: '#ff7a5c', red: '#e8474c', green: '#4cc38a', cream: '#f6ead2', ink: '#2b2420' };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -270,7 +281,7 @@ function renderStatic() {
   g.beginPath(); g.ellipse(ex, ey, Math.min(F.w * .3, 110), 34, 0, 0, Math.PI * 2); g.stroke();
   g.fillStyle = 'rgba(0,0,0,.18)'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `800 13px ${FONT}`; g.fillText('PREMIER À', ex, ey - 9);
-  g.font = `900 22px ${FONT}`; g.fillText('100', ex, ey + 11);
+  g.font = `900 22px ${FONT}`; g.fillText(String(GOAL), ex, ey + 11);
 }
 
 function readSafe() {
@@ -484,7 +495,7 @@ function newGame() {
   $('end').classList.remove('show');
   dice.forEach((d, i) => { const p = restPos(i); d.x = p[0]; d.y = p[1]; d.z = 0; d.vx = d.vy = d.vz = 0; d.mode = 'rest'; d.R = faceUpRot(); d.val = upValue(d.R); d.glow = 0; });
   setMood('happy', 1);
-  after(.4, () => say('Premier à 100 gagne. À toi !', 'happy', 2.4));
+  after(.4, () => say('Premier à ' + GOAL + ' gagne. À toi !', 'happy', 2.4));
 }
 
 function throwDice(vx, vy) {
@@ -530,7 +541,7 @@ function resolve() {
     floatText(mx, my, '+' + sum, COL.gold, 34);
     flyChips(mx, my + DH, Lay.stack.x, Lay.stack.y - 14, Math.min(6, Math.ceil(sum / 2)));
     sfx.good(sum); buzz(12);
-    if (S.score[who] + S.pot >= 100) { S.state = 'wait'; after(.8, () => bank(who)); return; }
+    if (S.score[who] + S.pot >= GOAL) { S.state = 'wait'; after(.8, () => bank(who)); return; }
     if (who === 'p') {
       S.state = 'idle';
       if (S.pot >= 22) say(pick(['Gloups...', 'Arrête-toi... ou pas !', 'Ça sent le 1, non ?']), 'sweat', 2);
@@ -543,8 +554,8 @@ function resolve() {
 function aiTarget() {
   const me = S.score.ai, op = S.score.p;
   let t = 20 + Math.round(rand(-4, 4));
-  if (op >= 80) t = Math.max(t, 28); else if (op - me > 25) t += 6; else if (me - op > 25) t -= 5;
-  return Math.max(8, Math.min(t, 100 - me));
+  if (op >= GOAL * .8) t = Math.max(t, 28); else if (op - me > GOAL / 4) t += 6; else if (me - op > GOAL / 4) t -= 5;
+  return Math.max(8, Math.min(t, GOAL - me));
 }
 function aiAfterRoll() {
   S.state = 'wait';
@@ -570,11 +581,11 @@ function bank(who) {
   flyChips(Lay.stack.x, Lay.stack.y - 14, c[0], c[1], Math.min(10, 3 + amt / 4 | 0), who === 'p' ? COL.gold : COL.coral);
   after(.5, () => { floatText(c[0], c[1] + 6, '+' + amt, who === 'p' ? COL.gold : COL.coral, 24); disp.flash[who] = 1; disp.flashCol[who] = who === 'p' ? COL.gold : COL.coral; });
   sfx.bank(); buzz(25);
-  if (who === 'p' && S.score.p < 100) {
+  if (who === 'p' && S.score.p < GOAL) {
     if (amt >= 20) say(pick(['Pfff... bien joué.', 'Grr. Pas mal.']), 'sad', 1.8);
     else say(pick(['Petit joueur !', 'Déjà ? Froussard !', 'Hé hé, prudent...']), 'mock', 1.8);
   }
-  if (S.score[who] >= 100) after(1, () => gameOver(who)); else after(1, nextTurn);
+  if (S.score[who] >= GOAL) after(1, () => gameOver(who)); else after(1, nextTurn);
 }
 
 function nextTurn() {
@@ -596,6 +607,9 @@ function gameOver(who) {
   $('endIco').innerHTML = who === 'p'
     ? '<path d="M18 10h28v14a14 14 0 0 1-28 0z" fill="#ffc547"/><path d="M18 14h-7a8 8 0 0 0 9 11M46 14h7a8 8 0 0 1-9 11" fill="none" stroke="#ffc547" stroke-width="4"/><rect x="29" y="37" width="6" height="9" fill="#ffc547"/><rect x="20" y="46" width="24" height="7" rx="3" fill="#ffc547"/><circle cx="32" cy="22" r="4" fill="#fff6e4" opacity=".7"/>'
     : '<circle cx="32" cy="34" r="22" fill="#ff7a5c"/><path d="M22 30q4-5 8 0M34 30q4-5 8 0" fill="none" stroke="#2b2420" stroke-width="3" stroke-linecap="round"/><ellipse cx="32" cy="42" rx="8" ry="6" fill="#5a1e1a"/><ellipse cx="32" cy="45" rx="4" ry="2.5" fill="#ff9aa2"/>';
+  // score du niveau : tes points + bonus d'avance sur Gaston ; étoiles selon le score de Gaston (0 = perdu)
+  const stars = who !== 'p' ? 0 : S.score.ai <= GOAL * .4 ? 3 : S.score.ai <= GOAL * .75 ? 2 : 1;
+  tell({ gd: 'end', score: S.score.p + Math.max(0, S.score.p - S.score.ai), stars });
   setTimeout(() => $('end').classList.add('show'), 700 / SPEED);
 }
 
@@ -761,15 +775,15 @@ function card(c, name, val, colr, who) {
   ctx.textAlign = 'right'; ctx.font = `800 26px ${FONT}`; ctx.fillStyle = colr;
   const v = Math.round(val);
   ctx.fillText(String(v), c.x + c.w - 30, c.y + 25);
-  ctx.font = `700 11px ${FONT}`; ctx.fillStyle = 'rgba(246,234,210,.45)'; ctx.fillText('/100', c.x + c.w - 4, c.y + 30);
+  ctx.font = `700 11px ${FONT}`; ctx.fillStyle = 'rgba(246,234,210,.45)'; ctx.fillText('/' + GOAL, c.x + c.w - 4, c.y + 30);
   // barre
   const bx = c.x + 12, by = c.y + c.h - 13, bwid = c.w - 24;
   rr(ctx, bx, by, bwid, 6, 3); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
-  const fw = bwid * clamp(val / 100, 0, 1);
+  const fw = bwid * clamp(val / GOAL, 0, 1);
   if (fw > 1) { rr(ctx, bx, by, Math.max(6, fw), 6, 3); ctx.fillStyle = colr; ctx.fill(); }
   // cagnotte en aperçu (ce qui est en jeu)
   if (active && S.pot > 0) {
-    const pw = bwid * clamp((val + disp.pot) / 100, 0, 1) - fw;
+    const pw = bwid * clamp((val + disp.pot) / GOAL, 0, 1) - fw;
     if (pw > 1) { rr(ctx, bx + fw, by, pw, 6, 3); ctx.fillStyle = hexA(colr, .35 + .2 * Math.sin(T * 6)); ctx.fill(); }
   }
   ctx.restore();
@@ -1009,10 +1023,12 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize(); newGame();
 requestAnimationFrame(frame);
+tell({ gd: 'ready', title: 'Premier à ' + GOAL, goal: 'Atteins ' + GOAL + ' points avant Gaston, un 1 et tu perds ta mise' });
 
 window.__des = {
   get state() { return S.state; }, get turn() { return S.turn; }, get pot() { return S.pot; },
-  get score() { return { p: S.score.p, ai: S.score.ai }; }, get dice() { return dice.map(d => d.val); }, get winner() { return S.winner; }
+  get score() { return { p: S.score.p, ai: S.score.ai }; }, get dice() { return dice.map(d => d.val); }, get winner() { return S.winner; },
+  GOAL, LEVEL, finish: who => { S.score[who] = GOAL; gameOver(who); }
 };
 })();
 </script>
