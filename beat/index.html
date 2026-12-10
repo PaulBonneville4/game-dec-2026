@@ -1,4 +1,35 @@
 <!doctype html>
+<!--
+  BEAT v2 — courbe de difficulté (15 niveaux, boucle de 8 croches = 4 temps)
+  Leviers dans l'ordre : nb de pistes → densité de notes → syncope (notes à contretemps) → tempo.
+  Un niveau de répit (moins de notes, tempo plus lent) suit chaque palier de pistes.
+
+   #  | Titre              | Pistes                 | Notes | Synco. | BPM | Rôle
+  ----+--------------------+------------------------+-------+--------+-----+----------------------------------
+   1  | Le cœur qui bat    | 1  GC                  |   4   |   0    |  90 | découverte : 4 temps réguliers
+   2  | Pas de deux        | 1  GC                  |   3   |   0    |  90 | un silence dans la boucle
+   3  | Pas chaloupé       | 1  GC                  |   3   |   1    |  95 | 1re syncope
+   4  | Boum-tchak         | 2  GC+CC               |   4   |   0    |  95 | PALIER 2 pistes
+   5  | Respire            | 2  GC+CC               |   3   |   0    |  90 | répit
+   6  | Tss tss            | 2  GC+Ch               |   7   |   0    | 100 | densité
+   7  | Le trio            | 3  GC+CC+Ch            |   8   |   0    | 100 | PALIER 3 pistes
+   8  | Pause café         | 3  GC+CC+Ba            |   4   |   0    |  95 | répit (découverte de la basse)
+   9  | La basse débarque  | 3  GC+CC+Ba            |   7   |   2    | 100 | syncope sur la basse
+  10  | Contretemps        | 3  GC+Ch+Ba            |   8   |   4    | 100 | charley à contretemps
+  11  | Toute la bande     | 4  GC+CC+Ch+Ba         |  11   |   1    | 100 | PALIER 4 pistes
+  12  | Slow jam           | 4  GC+CC+Ch+Ba         |   6   |   0    |  90 | répit
+  13  | Syncopes           | 4  GC+CC+Ch+Ba         |  13   |   5    | 105 | densité + syncope
+  14  | Ça accélère        | 4  GC+CC+Ch+Ba         |  13   |   3    | 115 | le tempo monte
+  15  | Fin de soirée      | 4  GC+CC+Ch+Ba         |  15   |   8    | 125 | boss : tout à la fois
+  GC grosse caisse · CC caisse claire · Ch charley · Ba basse
+
+  Score (à chaque « Valider », 3 essais par niveau) : note « pile » = 100 pts + bonus de combo (10 × combo, plafonné),
+  « un peu à côté » (pastille à une croche de la bonne) = 30 pts, pastille en trop = −20 pts.
+  Une note ne rapporte qu'une fois ; au 2e essai elle vaut 50 %, au 3e 25 %.
+  Étoiles (part du score max) : ★ groove retrouvé · ★★ ≥ 60 % (débloque le suivant) · ★★★ ≥ 95 % (quasi sans faute du 1er coup).
+  Aide après 2 échecs de suite (< ★★) sur un niveau : réécoute plus lente (tempo × 0,75) ou une piste en moins ; ★★ max avec aide.
+  Fin de niveau : parent.postMessage({ gd:'end', game:'beat', level (à partir de 1), score, stars (0 = raté) }, '*').
+-->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -9,7 +40,7 @@
 <style>
   :root{
     --ink:#F4ECFF; --soft:#A897C9; --dim:#6E5E92;
-    --ok:124,245,176; --bad:255,107,122;
+    --ok:124,245,176; --bad:255,107,122; --near:255,206,92;
     --font: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Nunito", "Segoe UI", Roboto, system-ui, sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -45,8 +76,8 @@
   #back:active{transform:scale(.96)}
   h1{font-size:13px;letter-spacing:.38em;text-transform:uppercase;color:var(--soft);font-weight:800;padding-left:.38em}
   #lvlnum{justify-self:end;font-size:13px;font-weight:800;color:var(--soft);font-variant-numeric:tabular-nums}
-  #lvls{flex:none;display:flex;justify-content:center;gap:7px;margin-top:12px}
-  #lvls button{width:22px;height:22px;display:grid;place-items:center}
+  #lvls{flex:none;display:flex;justify-content:center;gap:4px;margin-top:12px}
+  #lvls button{width:18px;height:22px;display:grid;place-items:center}
   #lvls i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.13);transition:all .3s cubic-bezier(.3,1.6,.5,1)}
   #lvls button.done i{background:#FFD98A;box-shadow:0 0 8px rgba(255,217,138,.6)}
   #lvls button.s1 i{background:#C9A86A;box-shadow:none}
@@ -57,11 +88,22 @@
   #info{flex:none;text-align:center;margin-top:8px;height:66px;position:relative}
   #phase{font-size:26px;padding:0 74px;white-space:nowrap;font-weight:900;letter-spacing:-.01em;line-height:1.1;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
   #phase.bump{transform:scale(1.12)}
-  #sub{font-size:13.5px;font-weight:600;color:var(--soft);margin-top:5px;padding:0 20px;min-height:18px}
+  #sub{font-size:13.5px;font-weight:600;color:var(--soft);margin-top:5px;padding:0 10px;min-height:18px}
   #sub b{color:var(--ink)}
-  #live{position:absolute;right:calc(env(safe-area-inset-right) + 16px);top:4px;display:flex;gap:2px}
-  #live svg{width:17px;height:17px;transition:all .5s cubic-bezier(.3,1.4,.5,1)}
-  #live svg.lost{opacity:.18;transform:translateY(8px) rotate(40deg) scale(.8)}
+  /* barre d'objectif */
+  #goal{flex:none;display:flex;justify-content:center;align-items:center;gap:12px;height:30px;padding:0 16px}
+  #gbar{position:relative;width:min(300px,62vw);height:8px;margin-top:-10px;border-radius:4px;background:rgba(255,255,255,.10)}
+  #gfill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:linear-gradient(90deg,#FFB3D6,#C9B4FF 60%,#9EF0EA);
+    box-shadow:0 0 10px rgba(201,180,255,.5);transition:width .5s cubic-bezier(.3,1.2,.5,1)}
+  .gm{position:absolute;top:-4px;width:2px;height:16px;margin-left:-1px;border-radius:1px;background:rgba(255,255,255,.30)}
+  .gm em{position:absolute;top:17px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;font-style:normal;color:var(--dim);white-space:nowrap}
+  .gm.goal em{color:#FFD98A}
+  .sts{display:inline-flex;gap:1px;vertical-align:-.14em}
+  .sts svg{width:1.05em;height:1.05em}
+  #sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gm.got{background:#FFD98A;box-shadow:0 0 8px rgba(255,217,138,.8)}
+  #pts{min-width:64px;margin-top:-10px;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;text-align:right}
+  #pts small{font-size:10px;color:var(--soft);font-weight:800}
   #tries{position:absolute;left:calc(env(safe-area-inset-left) + 16px);top:6px;font-size:11px;font-weight:800;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
 
   /* ---------- grille ---------- */
@@ -93,7 +135,9 @@
   @keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
   .pad:active .core{transform:scale(.9)}
   .pad .mk{position:absolute;right:-3px;top:-3px;width:20px;height:20px;border-radius:50%;display:none;pointer-events:none}
-  .pad.ok .mk.k,.pad.bad .mk.x{display:grid;place-items:center}
+  .pad.ok .mk.k,.pad.bad .mk.x,.pad.near .mk.n{display:grid;place-items:center}
+  .pad .mk.n{background:rgb(var(--near));box-shadow:0 0 10px rgba(var(--near),.8);color:#3A2400;font-size:14px;font-weight:900;line-height:1}
+  .pad.near .core{box-shadow:0 0 0 3px rgba(var(--near),.95),0 0 18px rgba(var(--near),.5)}
   .pad .mk svg{width:12px;height:12px}
   .pad .mk.k{background:rgb(var(--ok));box-shadow:0 0 10px rgba(var(--ok),.8)}
   .pad .mk.x{background:rgb(var(--bad));box-shadow:0 0 10px rgba(var(--bad),.8)}
@@ -111,6 +155,21 @@
   #board.hidden .pad{transform:scale(.55);opacity:.35;pointer-events:none}
   #board.hidden .pad .core{background:rgba(255,255,255,.08);box-shadow:none}
   #board.hidden #ph,#board.hidden .gl{opacity:0}
+
+  /* décompte 1 2 3 4 */
+  #count{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:18px;opacity:0;pointer-events:none;z-index:3;transition:opacity .2s}
+  #stage.counting #count{opacity:1}
+  #stage.counting #veil.show{opacity:0}
+  #count b{display:block;width:1.1ch;text-align:center;font-size:76px;font-weight:900;line-height:1;color:rgba(255,255,255,.14);font-variant-numeric:tabular-nums;
+    transition:color .12s,transform .25s cubic-bezier(.3,1.8,.5,1),text-shadow .12s}
+  #count b.past{color:rgba(255,255,255,.38)}
+  #count b.now{color:#fff;transform:scale(1.4);text-shadow:0 0 24px rgba(201,180,255,.9)}
+  #count b.now.acc{color:#FFB3D6;transform:scale(1.65);text-shadow:0 0 30px rgba(255,122,182,.95)}
+  @media (min-width:700px) and (min-height:600px){#count{gap:30px}#count b{font-size:110px}}
+  #combo{position:absolute;left:50%;top:2px;transform:translateX(-50%);font-size:22px;font-weight:900;color:#FFD98A;opacity:0;pointer-events:none;z-index:3;
+    text-shadow:0 0 14px rgba(255,217,138,.7);white-space:nowrap}
+  #combo.pop{animation:cpop .7s ease-out}
+  @keyframes cpop{0%{opacity:1;transform:translateX(-50%) scale(1.5)}60%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) translateY(-8px)}}
 
   /* voile d'écoute */
   #veil{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);opacity:0;pointer-events:none;
@@ -176,6 +235,11 @@
   #wstars svg.in{transform:scale(1) rotate(0)}
   .card .row{display:flex;gap:10px;justify-content:center}
   .card .btn.pri{flex:1;min-width:0}
+  #whelp{display:none;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
+  #whelp.show{display:block}
+  #whelp p{margin:0 0 10px}
+  #whelp .btn{height:44px;font-size:14px;padding:0 14px;flex:1}
+  #wAgain.hide{display:none}
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}
 </style>
 </head>
@@ -190,12 +254,20 @@
 <nav id="lvls"></nav>
 <section id="info">
   <div id="tries"></div>
-  <div id="live"></div>
   <div id="phase">&nbsp;</div>
   <div id="sub">&nbsp;</div>
 </section>
+<section id="goal" aria-label="Objectif">
+  <div id="gbar"><i id="gfill"></i>
+    <span class="gm goal" id="gm2"><em>objectif <span class="sts" data-n="2"></span></em></span>
+    <span class="gm" id="gm3"><em><span class="sts" data-n="3"></span></em></span>
+  </div>
+  <div id="pts">0 <small>pts</small></div>
+</section>
 <main id="stage">
   <div id="board"></div>
+  <div id="count" aria-live="polite"><b>1</b><b>2</b><b>3</b><b>4</b></div>
+  <div id="combo"></div>
   <div id="veil">
     <div id="vtitle">Rythme mystère</div>
     <div id="eq"><i></i><i></i><i></i><i></i><i></i></div>
@@ -226,6 +298,13 @@
       <button class="btn ico" id="wAgain" aria-label="Rejouer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
       <button class="btn pri" id="wNext"><span id="wNextT">Suivant</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
     </div>
+    <div id="whelp">
+      <p>Besoin d'un coup de main ?</p>
+      <div class="row">
+        <button class="btn sec" id="hSlow">🐢 Plus lent</button>
+        <button class="btn sec" id="hTrack">− 1 piste</button>
+      </div>
+    </div>
   </div>
 </div>
 <canvas id="fx"></canvas>
@@ -233,7 +312,11 @@
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
-const STEPS = 8, BPM = 100, SD = 60 / BPM / 2; // croches : 0,3 s par pas, boucle de 2,4 s
+const STEPS = 8;                                  // 8 croches = 4 temps par boucle
+const MAX_TRIES = 3, TRY_FACTOR = [1, 0.5, 0.25]; // une note trouvée au 1er essai vaut 100 %, au 2e 50 %, au 3e 25 %
+const PTS_PILE = 100, PTS_NEAR = 30, PTS_EXTRA = -20, COMBO_BONUS = 10, COMBO_CAP = 10;
+const STAR2 = 0.6, STAR3 = 0.95;                  // seuils (part du score max) ; ★ = groove retrouvé, ★★ débloque la suite
+const SLOW = 0.75;                                // aide « plus lent » : tempo × 0,75
 const STAR = 'M12 2.4l2.95 6.05 6.65.85-4.9 4.6 1.25 6.6L12 17.3l-5.95 3.2 1.25-6.6-4.9-4.6 6.65-.85z';
 const ICONS = {
   kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="11" r="7.5"/><circle cx="12" cy="11" r="2.6" fill="currentColor" stroke="none"/><path d="M6.5 16.5 5 21M17.5 16.5 19 21" stroke-linecap="round"/></svg>',
@@ -247,16 +330,23 @@ const INS = [
   { name: 'Charley', rgb: '110,231,224', icon: 'hat' },
   { name: 'Basse', rgb: '255,201,120', icon: 'bass' },
 ];
-// ordre des pistes : 0 grosse caisse, 1 caisse claire, 2 charley, 3 basse
+// ordre des pistes : 0 grosse caisse, 1 caisse claire, 2 charley, 3 basse — courbe détaillée dans le tableau en tête du fichier
 const LEVELS = [
-  { title: 'Le cœur qui bat', p: ['10101010'] , ins: [0] },
-  { title: 'Pas chaloupé', p: ['10010010'], ins: [0] },
-  { title: 'Boum-tchak', p: ['10001000', '00100010'], ins: [0, 1] },
-  { title: 'Tss tss', p: ['10001010', '01010101'], ins: [0, 2] },
-  { title: 'La basse débarque', p: ['10001000', '00100010', '10010100'], ins: [0, 1, 3] },
-  { title: 'Toute la bande', p: ['10001000', '00100010', '10101010', '10010010'], ins: [0, 1, 2, 3] },
-  { title: 'Contretemps', p: ['10010010', '00100010', '01110111', '10000010'], ins: [0, 1, 2, 3] },
-  { title: 'Fin de soirée', p: ['10010100', '00100011', '11011101', '10001001'], ins: [0, 1, 2, 3] },
+  { title: 'Le cœur qui bat',   bpm: 90,  ins: [0],          p: ['10101010'] },
+  { title: 'Pas de deux',       bpm: 90,  ins: [0],          p: ['10001010'] },
+  { title: 'Pas chaloupé',      bpm: 95,  ins: [0],          p: ['10010010'] },
+  { title: 'Boum-tchak',        bpm: 95,  ins: [0, 1],       p: ['10001000', '00100010'] },
+  { title: 'Respire',           bpm: 90,  ins: [0, 1],       p: ['10000010', '00001000'], rest: true },
+  { title: 'Tss tss',           bpm: 100, ins: [0, 2],       p: ['10001010', '10101010'] },
+  { title: 'Le trio',           bpm: 100, ins: [0, 1, 2],    p: ['10001000', '00100010', '10101010'] },
+  { title: 'Pause café',        bpm: 95,  ins: [0, 1, 3],    p: ['10000000', '00001000', '10000010'], rest: true },
+  { title: 'La basse débarque', bpm: 100, ins: [0, 1, 3],    p: ['10001000', '00100010', '10010100'] },
+  { title: 'Contretemps',       bpm: 100, ins: [0, 2, 3],    p: ['10001000', '01010101', '10000010'] },
+  { title: 'Toute la bande',    bpm: 100, ins: [0, 1, 2, 3], p: ['10001000', '00100010', '10101010', '10010010'] },
+  { title: 'Slow jam',          bpm: 90,  ins: [0, 1, 2, 3], p: ['10000000', '00001000', '10001000', '10000010'], rest: true },
+  { title: 'Syncopes',          bpm: 105, ins: [0, 1, 2, 3], p: ['10010010', '00100010', '01110111', '10000010'] },
+  { title: 'Ça accélère',       bpm: 115, ins: [0, 1, 2, 3], p: ['10001010', '00100010', '10111010', '10010100'] },
+  { title: 'Fin de soirée',     bpm: 125, ins: [0, 1, 2, 3], p: ['10010100', '00100011', '11011101', '10001001'] },
 ].map(L => {
   const model = INS.map(() => Array(STEPS).fill(0));
   L.ins.forEach((i, k) => { model[i] = L.p[k].split('').map(Number); });
@@ -264,8 +354,9 @@ const LEVELS = [
 });
 
 const vib = p => { try { const ua = navigator.userActivation; if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(p); } catch (e) {} };
-const save = (() => { try { return JSON.parse(localStorage.getItem('beat-stars')) || []; } catch (e) { return []; } })();
-const persist = () => { try { localStorage.setItem('beat-stars', JSON.stringify(save)); } catch (e) {} };
+const SAVE_KEY = 'beat2';
+const save = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && Array.isArray(o.stars)) return o; } catch (e) {} return { stars: [], best: [] }; })();
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
 
 /* =================== AUDIO =================== */
 let ctx = null, bus, noise, voices = [];
@@ -337,6 +428,13 @@ function play(i, t, v = 1) {
   SYN[i](t, g, v); voices.push({ t, g });
   if (voices.length > 80) voices = voices.filter(x => x.t > ctx.currentTime - 1);
 }
+function click(t, accent) { // clic de métronome, le 1 plus aigu et plus fort
+  const g = ctx.createGain(); g.connect(bus); voices.push({ t, g });
+  const o = ctx.createOscillator(), e = ctx.createGain();
+  o.type = 'square'; o.frequency.value = accent ? 1760 : 1175;
+  env(e, t, accent ? 0.30 : 0.16, accent ? 0.07 : 0.045, 0.001);
+  o.connect(e); e.connect(g); o.start(t); o.stop(t + 0.12);
+}
 function cancelFuture() { // coupe les notes déjà planifiées mais pas encore jouées
   const now = ctx.currentTime;
   voices = voices.filter(v => { if (v.t > now + 0.004) { v.g.disconnect(); return false; } return true; });
@@ -346,39 +444,70 @@ function tone(t, hz, dur, vol = 0.2, type = 'triangle') {
   env(g, t, vol, dur, 0.005); o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
 }
 
+/* =================== NIVEAU EN COURS (avec aide éventuelle) =================== */
+const noteCount = (L, ins) => ins.reduce((a, i) => a + L.model[i].reduce((x, y) => x + y, 0), 0);
+function makeCur(i, help) {
+  const B = LEVELS[i]; const ins = B.ins.slice();
+  if (help === 'track' && ins.length > 1) { // retire la piste la plus chargée
+    let k = 0; ins.forEach((t, j) => { if (noteCount(B, [t]) >= noteCount(B, [ins[k]])) k = j; });
+    ins.splice(k, 1);
+  }
+  const n = noteCount(B, ins);
+  let max = 0; for (let k = 0; k < n; k++) max += PTS_PILE + COMBO_BONUS * Math.min(k, COMBO_CAP);
+  return { ...B, ins, help: help || null, slow: help === 'slow', notes: n, max };
+}
+let cur = makeCur(0);
+const L = () => cur;
+const sd = () => 60 / (cur.bpm * (cur.slow ? SLOW : 1)) / 2; // durée d'une croche
+
 /* =================== SÉQUENCEUR (planificateur à anticipation) =================== */
-const seq = { on: false, next: 0, step: 0, src: 'player', modelLoops: 0, loopIdx: 0 };
+const seq = { on: false, next: 0, step: 0, src: 'player', modelLoops: 0, loopIdx: 0, count: 0 };
 let events = [];
-function restartSeq(modelLoops) {
+const stage = $('#stage');
+// countIn : 4 clics (noires) au tempo du niveau ; la boucle démarre sur le temps qui suit le 4
+function restartSeq(modelLoops, countIn) {
   if (!ctx) return;
   cancelFuture(); events = [];
-  seq.on = true; seq.step = 0; seq.next = ctx.currentTime + 0.12; seq.modelLoops = modelLoops; seq.loopIdx = 0;
+  seq.on = true; seq.step = 0; seq.next = ctx.currentTime + 0.15; seq.modelLoops = modelLoops; seq.loopIdx = 0;
+  seq.count = countIn ? 4 : 0;
+  stage.classList.toggle('counting', !!countIn);
+  countEls.forEach(b => b.classList.remove('now', 'past', 'acc'));
 }
+function stopSeq() { seq.on = false; if (ctx) cancelFuture(); events = []; stage.classList.remove('counting'); }
 function scheduler() {
   if (!ctx || !seq.on) return;
   const now = ctx.currentTime;
   if (seq.next < now - 0.05) seq.next = now + 0.05; // retour d'arrière-plan : pas de rafale
   while (seq.next < now + 0.12) {
-    const s = seq.step, t = seq.next;
+    const t = seq.next;
+    if (seq.count > 0) {
+      const n = 5 - seq.count;
+      click(t, n === 1); events.push({ t, count: n });
+      seq.count--; seq.next += 2 * sd();
+      continue;
+    }
+    const s = seq.step;
     if (s === 0) {
       if (seq.modelLoops > 0) { seq.src = 'model'; seq.modelLoops--; seq.loopIdx++; } else seq.src = 'player';
     }
-    const pat = seq.src === 'model' ? L().model : grid;
+    const pat = seq.src === 'model' ? cur.model : grid;
     const hits = [];
-    for (const i of L().ins) if (pat[i][s]) { play(i, t, i === 2 ? (s % 2 ? 0.75 : 1) : 1); hits.push(i); }
+    for (const i of cur.ins) if (pat[i][s]) { play(i, t, i === 2 ? (s % 2 ? 0.75 : 1) : 1); hits.push(i); }
     events.push({ t, s, src: seq.src, loop: seq.loopIdx, hits });
-    seq.next += SD; seq.step = (s + 1) % STEPS;
+    seq.next += sd(); seq.step = (s + 1) % STEPS;
   }
 }
 setInterval(scheduler, 25);
 
 /* =================== ÉTAT DU JEU =================== */
 let lv = 0, grid = null, attempts = 0, phase = 'start', touched = false;
-const L = () => LEVELS[lv];
-const starsFor = a => a <= 1 ? 3 : a === 2 ? 2 : 1;
-const unlocked = () => { let u = 0; while (u < LEVELS.length - 1 && save[u]) u++; return u; };
+let score = 0, bestCombo = 0, found = new Set(), nearSeen = new Set();
+const failStreak = [];                       // échecs consécutifs par niveau (session) : < ★★
+const starsFor = sc => { const r = sc / cur.max; return r >= STAR3 ? 3 : r >= STAR2 ? 2 : 1; };
+const unlocked = () => { let u = 0; while (u < LEVELS.length - 1 && (save.stars[u] || 0) >= 2) u++; return u; };
 
-const board = $('#board'), stage = $('#stage'), veil = $('#veil');
+const board = $('#board'), veil = $('#veil');
+const countEls = [...document.querySelectorAll('#count b')];
 let pads = [], heads = [], gls = [], ph = null, geo = null;
 
 function buildLevelDots() {
@@ -386,21 +515,24 @@ function buildLevelDots() {
   const u = unlocked();
   LEVELS.forEach((_, i) => {
     const b = document.createElement('button'); b.innerHTML = '<i></i>';
-    b.className = (save[i] ? 'done' + (save[i] === 1 ? ' s1' : '') : '') + (i === lv ? ' cur' : '') + (i > u ? ' locked' : '');
+    const st = save.stars[i] || 0;
+    b.className = (st >= 2 ? 'done' : st === 1 ? 'done s1' : '') + (i === lv ? ' cur' : '') + (i > u ? ' locked' : '');
     b.setAttribute('aria-label', 'Niveau ' + (i + 1));
     b.addEventListener('click', () => { if (i <= u && phase !== 'start') { initAudio(); loadLevel(i); } });
     nav.appendChild(b);
   });
 }
-function renderLive() {
-  const n = starsFor(Math.max(1, attempts + 1));
-  $('#live').innerHTML = [0, 1, 2].map(k => `<svg viewBox="0 0 24 24" class="${k >= n ? 'lost' : ''}"><path d="${STAR}" fill="#FFD98A"/></svg>`).join('');
-  $('#tries').textContent = 'Essai ' + (attempts + 1);
+function renderHud() {
+  $('#tries').textContent = (cur.slow ? '🐢 ' : cur.help ? '−1 piste · ' : '') + 'Essai ' + Math.min(attempts + 1, MAX_TRIES) + '/' + MAX_TRIES;
+  $('#pts').innerHTML = score + ' <small>pts</small>';
+  const r = cur.max ? score / cur.max : 0;
+  $('#gfill').style.width = Math.min(100, r * 100) + '%';
+  $('#gm2').style.left = STAR2 * 100 + '%'; $('#gm3').style.left = STAR3 * 100 + '%';
+  $('#gm2').classList.toggle('got', r >= STAR2); $('#gm3').classList.toggle('got', r >= STAR3);
 }
 function buildBoard() {
   board.innerHTML = ''; pads = []; heads = []; gls = [];
-  const ins = L().ins;
-  ins.forEach((i, c) => {
+  cur.ins.forEach((i, c) => {
     const h = document.createElement('button'); h.className = 'head'; h.style.setProperty('--c', INS[i].rgb);
     h.innerHTML = `<span class="ic">${ICONS[INS[i].icon]}</span><span>${INS[i].name}</span>`;
     h.addEventListener('pointerdown', e => { e.preventDefault(); initAudio(); play(i, ctx.currentTime + 0.005); hitHead(c); });
@@ -410,7 +542,8 @@ function buildBoard() {
       const p = document.createElement('button'); p.className = 'pad'; p.style.setProperty('--c', INS[i].rgb);
       p.innerHTML = '<span class="core"></span><span class="ring"></span>' +
         '<span class="mk k"><svg viewBox="0 0 12 12" fill="none" stroke="#123" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.6 9.5 3.6"/></svg></span>' +
-        '<span class="mk x"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>';
+        '<span class="mk x"><svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M3.5 3.5l5 5M8.5 3.5l-5 5"/></svg></span>' +
+        '<span class="mk n">~</span>';
       p.dataset.c = c; p.dataset.s = s;
       p.addEventListener('pointerdown', onPad);
       board.appendChild(p); pads[c][s] = p;
@@ -425,7 +558,7 @@ function buildBoard() {
 }
 function layout() {
   if (!pads.length) return;
-  const r = stage.getBoundingClientRect(), n = L().ins.length;
+  const r = stage.getBoundingClientRect(), n = cur.ins.length;
   const gut = 30, headH = 62, gap = 10;
   const colW = Math.min(96, (r.width - gut * 2 - 8) / n);
   const rowH = Math.max(34, Math.min(76, (r.height - headH - gap - 8) / STEPS));
@@ -464,16 +597,22 @@ function setPhase(p, title, sub) {
   $('#bReplay').disabled = !(p === 'play' || p === 'replay');
   $('#bReplay span').textContent = p === 'replay' ? 'Revenir' : 'Réécouter';
 }
+const stars = n => '<span class="sts">' + `<svg viewBox="0 0 24 24"><path d="${STAR}" fill="#FFD98A"/></svg>`.repeat(n) + '</span>';
+const objective = () => lv === LEVELS.length - 1 || (save.stars[lv] || 0) >= 2
+  ? 'Reproduis le groove · vise ' + stars(3)
+  : 'Reproduis le groove · ' + stars(2) + ' débloque la suite';
 
-function loadLevel(i) {
-  lv = i; attempts = 0; touched = lv > 0;
+function loadLevel(i, help) {
+  lv = i; cur = makeCur(i, help);
+  attempts = 0; score = 0; bestCombo = 0; found = new Set(); nearSeen = new Set(); touched = lv > 0;
   grid = INS.map(() => Array(STEPS).fill(0));
   $('#lvlnum').textContent = (lv + 1) + '/' + LEVELS.length;
   $('#win').classList.remove('show');
-  buildLevelDots(); buildBoard(); renderLive();
-  $('#vtitle').textContent = 'Rythme mystère';
-  setPhase('listen', 'Écoute…', `Niveau ${lv + 1} · <b>${L().title}</b>`);
-  restartSeq(2);
+  buildLevelDots(); buildBoard(); renderHud();
+  vloop.forEach(d => d.classList.remove('on'));
+  $('#vtitle').textContent = cur.title + (cur.rest ? ' · répit' : '');
+  setPhase('listen', 'Écoute…', objective());
+  restartSeq(2, true);
 }
 
 function enterPlay() {
@@ -487,10 +626,10 @@ function onPad(e) {
   e.preventDefault();
   initAudio();
   if (phase !== 'play') return;
-  const c = +this.dataset.c, s = +this.dataset.s, i = L().ins[c];
+  const c = +this.dataset.c, s = +this.dataset.s, i = cur.ins[c];
   grid[i][s] ^= 1;
   this.classList.toggle('on', !!grid[i][s]);
-  this.classList.remove('ok', 'bad');
+  this.classList.remove('ok', 'bad', 'near');
   if (grid[i][s]) { play(i, ctx.currentTime + 0.003); restartAnim(this, 'hit'); hitHead(c); }
   vib(8);
   if (!touched) { touched = true; pads.forEach(col => col.forEach(p => p.classList.remove('invite'))); $('#sub').textContent = 'Reproduis le rythme, puis valide.'; }
@@ -499,16 +638,24 @@ function onPad(e) {
 /* ---------- rendu synchronisé à l'horloge audio ---------- */
 const eqBars = [...document.querySelectorAll('#eq i')], vsteps = [...document.querySelectorAll('#vsteps i')], vloop = [...document.querySelectorAll('#vloop i')];
 function onEvent(e) {
+  if (window.__beatLog) window.__beatLog.push({ t: e.t, count: e.count, s: e.s, src: e.src });
+  if (e.count) { // décompte : 1 2 3 4 en gros, le 1 accentué
+    countEls.forEach((b, k) => { b.classList.toggle('now', k === e.count - 1); b.classList.toggle('past', k < e.count - 1); b.classList.toggle('acc', k === 0); });
+    restartAnim($('#flash'), 'go');
+    vib(e.count === 1 ? 14 : 6);
+    return;
+  }
+  if (stage.classList.contains('counting')) stage.classList.remove('counting');
   vsteps.forEach((d, k) => d.classList.toggle('now', k === e.s));
   if (e.src === 'model') {
     vloop.forEach((d, k) => d.classList.toggle('on', k < e.loop));
-    e.hits.forEach(i => hitHead(L().ins.indexOf(i)));
-    if (e.hits.length) eqBars.forEach((b, k) => { b.style.height = (14 + Math.random() * 36 + e.hits.length * 3) + 'px'; });
+    e.hits.forEach(i => hitHead(cur.ins.indexOf(i)));
+    if (e.hits.length) eqBars.forEach(b => { b.style.height = (14 + Math.random() * 36 + e.hits.length * 3) + 'px'; });
     setTimeout(() => eqBars.forEach(b => b.style.height = '12px'), 140);
   } else {
     if (phase === 'listen' || phase === 'replay') enterPlay();
     movePh(e.s);
-    e.hits.forEach(i => { const c = L().ins.indexOf(i); restartAnim(pads[c][e.s], 'hit'); hitHead(c); });
+    e.hits.forEach(i => { const c = cur.ins.indexOf(i); restartAnim(pads[c][e.s], 'hit'); hitHead(c); });
   }
   if (e.hits.includes(0)) restartAnim($('#flash'), 'go');
 }
@@ -522,62 +669,125 @@ function frame() {
 }
 requestAnimationFrame(frame);
 
-/* ---------- validation ---------- */
+/* ---------- notation : pile / un peu à côté / raté ---------- */
+// Par piste : une pastille sur une note du modèle = « pile ». Une pastille en trop à une croche
+// d'une note manquée (boucle comprise) = « un peu à côté ». Note manquée sans voisine = « ratée ».
+// Les pastilles restantes sont « en trop ».
+function grade() {
+  return cur.ins.map(i => {
+    const g = grid[i], m = cur.model[i], note = Array(STEPS).fill(null), pad = Array(STEPS).fill(null);
+    const extra = new Set();
+    for (let s = 0; s < STEPS; s++) {
+      if (g[s] && m[s]) { note[s] = 'ok'; pad[s] = 'ok'; }
+      else if (g[s]) extra.add(s);
+    }
+    for (let s = 0; s < STEPS; s++) {
+      if (!m[s] || g[s]) continue;
+      const nb = [(s + STEPS - 1) % STEPS, (s + 1) % STEPS].find(x => extra.has(x));
+      if (nb !== undefined) { extra.delete(nb); note[s] = 'near'; pad[nb] = 'near'; } else note[s] = 'miss';
+    }
+    extra.forEach(s => { pad[s] = 'bad'; });
+    return { i, note, pad };
+  });
+}
+
 function validate() {
   if (phase !== 'play') return;
+  const f = TRY_FACTOR[Math.min(attempts, TRY_FACTOR.length - 1)];
   attempts++;
-  const ins = L().ins, model = L().model;
-  let ok = 0, bad = 0, miss = 0;
-  pads.forEach(col => col.forEach(p => p.classList.remove('ok', 'bad', 'invite')));
+  const res = grade();
+  pads.forEach(col => col.forEach(p => p.classList.remove('ok', 'bad', 'near', 'invite')));
   setPhase('check', 'Vérification…', '&nbsp;');
-  const t0 = ctx.currentTime + 0.02;
+  let combo = 0, nOk = 0, nNear = 0, nMiss = 0, nBad = 0, run = score;
+  const steps = [];
   for (let s = 0; s < STEPS; s++) {
-    let stepOk = 0, stepBad = 0;
-    ins.forEach(i => { const g = grid[i][s], m = model[i][s]; if (g && m) { ok++; stepOk++; } else if (g) { bad++; stepBad++; } else if (m) miss++; });
-    if (stepBad) tone(t0 + s * 0.075, 140, 0.08, 0.16, 'square');
-    else if (stepOk) tone(t0 + s * 0.075, 520 * Math.pow(2, s / 8), 0.08, 0.12, 'sine');
-    setTimeout(() => ins.forEach((i, c) => {
-      const g = grid[i][s], m = model[i][s], p = pads[c][s];
-      if (g && m) p.classList.add('ok'); else if (g) p.classList.add('bad');
-    }), s * 75 + 20);
+    let pts = 0, bad = false, ok = false;
+    res.forEach(({ i, note, pad }) => {
+      const key = i + ':' + s, r = note[s];
+      if (r === 'ok') {
+        nOk++; ok = true; combo++; bestCombo = Math.max(bestCombo, combo);
+        if (!found.has(key)) { found.add(key); pts += Math.round((PTS_PILE + COMBO_BONUS * Math.min(combo - 1, COMBO_CAP)) * f); }
+      } else if (r === 'near') {
+        nNear++; combo = 0;
+        if (!nearSeen.has(key)) { nearSeen.add(key); pts += Math.round(PTS_NEAR * f); }
+      } else if (r === 'miss') { nMiss++; combo = 0; }
+      if (pad[s] === 'bad') { nBad++; bad = true; combo = 0; pts += PTS_EXTRA; }
+    });
+    run = Math.max(0, run + pts);
+    steps.push({ s, run, combo, bad, ok, near: res.some(r => r.pad[s] === 'near') });
   }
+  const t0 = ctx.currentTime + 0.02;
+  steps.forEach(st => {
+    const s = st.s;
+    if (st.bad) tone(t0 + s * 0.075, 140, 0.08, 0.16, 'square');
+    else if (st.ok) tone(t0 + s * 0.075, 520 * Math.pow(2, s / 8), 0.08, 0.12, 'sine');
+    else if (st.near) tone(t0 + s * 0.075, 330, 0.08, 0.12, 'triangle');
+    setTimeout(() => {
+      res.forEach(({ pad }, c) => { if (pad[s]) pads[c][s].classList.add(pad[s]); });
+      score = st.run; renderHud();
+      if (st.ok && st.combo >= 3) { $('#combo').textContent = 'combo ×' + st.combo; restartAnim($('#combo'), 'pop'); }
+    }, s * 75 + 20);
+  });
   setTimeout(() => {
-    if (!bad && !miss) return win();
+    score = steps[STEPS - 1].run; renderHud();
+    if (!nNear && !nMiss && !nBad) return endLevel(true);
+    if (attempts >= MAX_TRIES) return endLevel(false);
     vib([40, 60, 40]);
     const t = ctx.currentTime + 0.02; tone(t, 330, 0.14, 0.16); tone(t + 0.14, 247, 0.22, 0.16);
-    const parts = [`<b>${ok}</b> juste${ok > 1 ? 's' : ''}`];
-    if (bad) parts.push(`<b>${bad}</b> en trop`);
-    if (miss) parts.push(`<b>${miss}</b> manquant${miss > 1 ? 's' : ''}`);
-    setPhase('play', ok && !bad && miss <= 2 ? 'Presque !' : 'Pas encore', parts.join(' · '));
-    renderLive();
+    const parts = [`<b>${nOk}</b> pile`];
+    if (nNear) parts.push(`<b>${nNear}</b> à côté`);
+    if (nMiss) parts.push(`<b>${nMiss}</b> raté${nMiss > 1 ? 's' : ''}`);
+    if (nBad) parts.push(`<b>${nBad}</b> en trop`);
+    setPhase('play', nOk && !nBad && nMiss + nNear <= 2 ? 'Presque !' : 'Pas encore', parts.join(' · '));
+    renderHud();
   }, STEPS * 75 + 200);
 }
 
-function win() {
-  phase = 'won';
-  const st = starsFor(attempts);
-  save[lv] = Math.max(save[lv] || 0, st); persist();
-  setPhase('won', 'Gagné !', 'Écoute ton groove…');
-  vib([20, 40, 20, 40, 60]);
-  const t = ctx.currentTime + 0.03;
-  [523.25, 659.25, 783.99, 1046.5].forEach((hz, k) => tone(t + k * 0.08, hz, 0.35, 0.14));
-  pads.forEach((col, c) => col.forEach((p, s) => setTimeout(() => restartAnim(p, 'wave'), s * 50 + c * 30)));
-  confetti();
+/* ---------- fin de niveau ---------- */
+function endLevel(won) {
+  let st = won ? starsFor(score) : 0;
+  if (cur.help && st > 2) st = 2;                     // avec aide : ★★ au mieux
+  save.stars[lv] = Math.max(save.stars[lv] || 0, st);
+  save.best[lv] = Math.max(save.best[lv] || 0, score);
+  persist();
+  failStreak[lv] = st >= 2 ? 0 : (failStreak[lv] || 0) + 1;
+  // pour le futur fil vertical : niveau numéroté à partir de 1, stars 0 = niveau raté
+  try { parent.postMessage({ gd: 'end', game: 'beat', level: lv + 1, score, stars: st }, '*'); } catch (e) {}
   const last = lv === LEVELS.length - 1;
+  if (won) {
+    setPhase('end', 'Gagné !', 'Écoute ton groove…');
+    vib([20, 40, 20, 40, 60]);
+    const t = ctx.currentTime + 0.03;
+    [523.25, 659.25, 783.99, 1046.5].forEach((hz, k) => tone(t + k * 0.08, hz, 0.35, 0.14));
+    pads.forEach((col, c) => col.forEach((p, s) => setTimeout(() => restartAnim(p, 'wave'), s * 50 + c * 30)));
+    if (st >= 2) confetti();
+  } else {
+    stopSeq();
+    setPhase('end', 'Raté…', 'Plus d\'essai pour ce groove');
+    vib([60, 80, 60]);
+    const t = ctx.currentTime + 0.02; tone(t, 330, 0.16, 0.16); tone(t + 0.16, 262, 0.16, 0.16); tone(t + 0.32, 196, 0.35, 0.16);
+  }
   setTimeout(() => {
-    if (phase !== 'won') return;
-    const total = save.reduce((a, b) => a + (b || 0), 0);
-    $('#wt').textContent = last ? 'Tournée finie !' : st === 3 ? 'Du premier coup !' : 'Bravo !';
-    $('#wp').textContent = last ? `${total} étoiles sur ${LEVELS.length * 3} · tu as l'oreille` : `Niveau ${lv + 1} réussi en ${attempts} essai${attempts > 1 ? 's' : ''}`;
-    $('#wNextT').textContent = last ? 'Recommencer' : 'Suivant';
+    if (phase !== 'end') return;
+    const ok2 = (save.stars[lv] || 0) >= 2, total = save.stars.reduce((a, b) => a + (b || 0), 0);
+    $('#wt').textContent = !won ? 'Pas cette fois' : last && st >= 2 ? 'Tournée finie !' : st === 3 ? 'Sans faute !' : st === 2 ? 'Bravo !' : 'Groove trouvé';
+    $('#wp').innerHTML = `${score} pts` + (bestCombo > 1 ? ` · combo max ×${bestCombo}` : '') +
+      (st < 2 ? '<br>Il faut ' + stars(2) + ' pour débloquer la suite' : last ? `<br>${total} étoiles sur ${LEVELS.length * 3}` : '');
     $('#wstars').innerHTML = [0, 1, 2].map(k => `<svg viewBox="0 0 24 24"><path d="${STAR}" fill="${k < st ? '#FFD98A' : 'rgba(255,255,255,.12)'}"/></svg>`).join('');
+    const canNext = ok2 && !last;
+    $('#wNextT').textContent = canNext ? 'Suivant' : last && ok2 ? 'Recommencer' : 'Rejouer';
+    $('#wNext').dataset.act = canNext ? 'next' : last && ok2 ? 'first' : 'again';
+    $('#wAgain').classList.toggle('hide', !ok2);
+    const help = st < 2 && failStreak[lv] >= 2;
+    $('#whelp').classList.toggle('show', help);
+    $('#hTrack').style.display = LEVELS[lv].ins.length > 1 ? '' : 'none';
     $('#win').classList.add('show');
     buildLevelDots();
     [...$('#wstars').children].forEach((sv, k) => setTimeout(() => {
       sv.classList.add('in');
       if (k < st) { tone(ctx.currentTime + 0.01, 880 * Math.pow(1.26, k), 0.25, 0.12, 'sine'); vib(15); }
     }, 350 + k * 260));
-  }, 1300);
+  }, won ? 1300 : 900);
 }
 
 /* ---------- confettis (canvas Retina) ---------- */
@@ -609,25 +819,30 @@ $('#bCheck').addEventListener('click', () => { initAudio(); validate(); });
 $('#bClear').addEventListener('click', () => {
   if (phase !== 'play') return; initAudio();
   grid = INS.map(() => Array(STEPS).fill(0));
-  pads.forEach(col => col.forEach(p => p.classList.remove('on', 'ok', 'bad'))); vib(12);
+  pads.forEach(col => col.forEach(p => p.classList.remove('on', 'ok', 'bad', 'near'))); vib(12);
 });
 $('#bReplay').addEventListener('click', () => {
   initAudio();
   if (phase === 'play') {
-    pads.forEach(col => col.forEach(p => p.classList.remove('ok', 'bad')));
+    pads.forEach(col => col.forEach(p => p.classList.remove('ok', 'bad', 'near')));
     vloop.forEach(d => d.classList.remove('on'));
-    $('#vtitle').textContent = 'Le modèle';
+    $('#vtitle').textContent = 'Le modèle' + (cur.slow ? ' · ralenti' : '');
     setPhase('replay', 'Réécoute…', 'Le modèle passe 2 fois');
-    restartSeq(2);
-  } else if (phase === 'replay') { restartSeq(0); enterPlay(); }
+    restartSeq(2, true);
+  } else if (phase === 'replay') { restartSeq(0, false); enterPlay(); }
 });
-$('#wNext').addEventListener('click', () => { initAudio(); loadLevel(lv === LEVELS.length - 1 ? 0 : lv + 1); });
+$('#wNext').addEventListener('click', () => {
+  initAudio();
+  const act = $('#wNext').dataset.act;
+  loadLevel(act === 'next' ? lv + 1 : act === 'first' ? 0 : lv);
+});
 $('#wAgain').addEventListener('click', () => { initAudio(); loadLevel(lv); });
+$('#hSlow').addEventListener('click', () => { initAudio(); loadLevel(lv, 'slow'); });
+$('#hTrack').addEventListener('click', () => { initAudio(); loadLevel(lv, 'track'); });
 $('#start').addEventListener('pointerdown', e => {
   e.preventDefault(); initAudio();
   $('#start').classList.remove('show'); vib(10);
-  let first = save.findIndex(x => !x); if (first < 0) first = Math.min(save.length, LEVELS.length - 1); if (first >= LEVELS.length) first = 0;
-  setTimeout(() => loadLevel(first), 250);
+  setTimeout(() => loadLevel(unlocked()), 250);
 });
 document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); }, true);
 document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
@@ -635,17 +850,20 @@ document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 addEventListener('resize', () => { sizeFx(); layout(); });
 sizeFx();
+document.querySelectorAll('.sts[data-n]').forEach(el => { el.outerHTML = stars(+el.dataset.n); });
 // écran d'accueil : grille décorative derrière le voile
-grid = INS.map(() => Array(STEPS).fill(0)); buildLevelDots(); buildBoard(); renderLive();
+grid = INS.map(() => Array(STEPS).fill(0)); buildLevelDots(); buildBoard(); renderHud();
 board.classList.add('hidden'); $('#bCheck').disabled = $('#bClear').disabled = $('#bReplay').disabled = true;
 
 /* ---------- crochet de debug (QA) ---------- */
 window.__beat = {
   LEVELS,
-  state: () => ({ lv, phase, attempts, grid: grid.map(r => r.slice()), stars: save.slice() }),
-  solution: () => L().ins.map((i, c) => ({ col: c, ins: i, steps: L().model[i].map((v, s) => v ? s : -1).filter(s => s >= 0) })),
+  state: () => ({ lv, phase, attempts, score, bestCombo, max: cur.max, bpm: cur.bpm, slow: cur.slow, ins: cur.ins.slice(), help: cur.help,
+    counting: stage.classList.contains('counting'), grid: grid.map(r => r.slice()), stars: save.stars.slice(), failStreak: failStreak.slice() }),
+  solution: () => cur.ins.map((i, c) => ({ col: c, ins: i, steps: cur.model[i].map((v, s) => v ? s : -1).filter(s => s >= 0) })),
   padCenter: (c, s) => { const r = pads[c][s].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; },
-  skipListen: () => { restartSeq(0); },
+  skipListen: () => { restartSeq(0, false); },
+  sd,
 };
 </script>
 </body>
