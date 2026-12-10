@@ -36,7 +36,7 @@
   #top a { pointer-events: auto; justify-self: start; color: var(--cream); opacity: .72; text-decoration: none;
     display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; margin: -6px -10px; border-radius: 99px; }
   #top a:active { background: rgba(255,255,255,.1); }
-  #title { font-weight: 800; letter-spacing: .22em; text-transform: uppercase; font-size: 12px; opacity: .55; }
+  #title { font-weight: 800; letter-spacing: .14em; white-space: nowrap; text-transform: uppercase; font-size: 12px; opacity: .55; }
   #wins { justify-self: end; display: inline-flex; align-items: center; gap: 5px; opacity: .85; }
   #wins b { color: var(--gold); font-weight: 800; }
   #bank {
@@ -75,6 +75,27 @@
     box-shadow: 0 5px 0 #b56c10, 0 10px 22px rgba(0,0,0,.3); cursor: pointer; touch-action: manipulation;
     display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; transition: transform .1s ease, box-shadow .1s ease;
   }
+  #end .stars { display: flex; justify-content: center; gap: 6px; margin: 4px 0 8px; }
+  #end .stars svg { width: 40px; height: 40px; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.9,.5,1); }
+  #end .stars svg:nth-child(2) { width: 50px; height: 50px; margin-top: -8px; }
+  #end .stars svg.in { transform: scale(1); }
+  #end .hint { font-size: 13px; opacity: .72; margin: -2px 0 14px; line-height: 1.35; }
+  #end .btns { display: flex; justify-content: center; margin-top: 12px; }
+  #next { font-family: var(--font); font-size: 15px; font-weight: 800; color: var(--cream); background: rgba(246,234,210,.1);
+    border: 1px solid rgba(246,234,210,.25); border-radius: 99px; padding: 10px 22px; cursor: pointer; touch-action: manipulation; }
+  #next:active { background: rgba(246,234,210,.2); }
+  #intro {
+    position: absolute; left: 50%; top: 50%; z-index: 3; width: min(320px, 86%); transform: translate(-50%, -50%) scale(.85); opacity: 0;
+    pointer-events: none; transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .25s ease; text-align: center;
+    background: rgba(20,12,8,.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255,197,71,.35); border-radius: 24px; padding: 16px 18px 18px; box-shadow: 0 16px 50px rgba(0,0,0,.5);
+  }
+  #intro.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #intro .lv { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+  #intro .g { font-size: 23px; font-weight: 800; line-height: 1.2; margin: 6px 0 2px; }
+  #intro .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+  #intro .chips:empty { display: none; }
+  #intro .chips span { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,122,92,.2); color: #ffb4a2; }
   html.embed #top a { visibility: hidden; }
   html.embed #end { display: none; }
   #again:active { transform: translateY(4px); box-shadow: 0 1px 0 #b56c10; }
@@ -86,8 +107,8 @@
   <div id="probe"></div>
   <div id="top">
     <a href="../labo/"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M8.5 2.5 4 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>tous les jeux</a>
-    <span id="title">Dés</span>
-    <span id="wins"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v4a4 4 0 0 1-8 0z" fill="#ffc547"/><path d="M4 3.5H2.2a2.3 2.3 0 0 0 2.4 3M12 3.5h1.8a2.3 2.3 0 0 1-2.4 3" fill="none" stroke="#ffc547" stroke-width="1.4"/><rect x="7" y="9.5" width="2" height="2.5" fill="#ffc547"/><rect x="4.5" y="12" width="7" height="2.2" rx="1" fill="#ffc547"/></svg>Victoires <b id="winsN">0</b></span>
+    <span id="title">Niv. <span id="lvN">1</span></span>
+    <span id="wins"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffc547"/></svg><b id="winsN">0</b></span>
   </div>
   <button id="bank" disabled>
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><ellipse cx="11" cy="16" rx="8" ry="3.2" fill="#b56c10"/><rect x="3" y="11" width="16" height="5" fill="#b56c10"/><ellipse cx="11" cy="11" rx="8" ry="3.2" fill="#fff1c9" stroke="#b56c10" stroke-width="1.2"/><ellipse cx="11" cy="8" rx="8" ry="3.2" fill="#b56c10"/><rect x="3" y="4" width="16" height="4" fill="#b56c10"/><ellipse cx="11" cy="4" rx="8" ry="3.2" fill="#fff1c9" stroke="#b56c10" stroke-width="1.2"/></svg>
@@ -97,9 +118,12 @@
     <svg id="endIco" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"></svg>
     <h2 id="endTitle">Gagné !</h2>
     <div class="sc" id="endScore"></div>
-    <div class="rec"><div><span>Victoires</span><b id="endW">0</b></div><div><span>Défaites</span><b id="endL">0</b></div></div>
-    <button id="again"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="4" fill="#fff6e4" stroke="#3d2408" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6" fill="#3d2408"/><circle cx="10" cy="10" r="1.6" fill="#3d2408"/><circle cx="13.5" cy="13.5" r="1.6" fill="#3d2408"/></svg>Encore une partie</button>
+    <div class="stars" id="endStars"></div>
+    <div class="hint" id="endHint"></div>
+    <button id="again"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="4" fill="#fff6e4" stroke="#3d2408" stroke-width="1.5"/><circle cx="6.5" cy="6.5" r="1.6" fill="#3d2408"/><circle cx="10" cy="10" r="1.6" fill="#3d2408"/><circle cx="13.5" cy="13.5" r="1.6" fill="#3d2408"/></svg><span id="againT">Rejouer</span></button>
+    <div class="btns"><button id="next">Niveau suivant →</button></div>
   </div>
+  <div id="intro"><div class="lv" id="introLv"></div><div class="g" id="introG"></div><div class="chips" id="introC"></div></div>
 </div>
 <script>
 (() => {
@@ -110,14 +134,52 @@ const cv = $('cv'), ctx = cv.getContext('2d'), wrap = $('wrap'), bankBtn = $('ba
 const FONT = 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const QS = new URLSearchParams(location.search);
 const SPEED = Math.max(0.25, Math.min(10, parseFloat(QS.get('speed')) || 1));
-// Adaptateur minimal pour le fil (en attendant Dés v2) : ?level=N fixe l'objectif de points, ?embed=1 masque la navigation.
-// Fin de partie : parent.postMessage({ gd:'end', game:'des', level, score, stars (0 = perdu) }, '*').
-const DES_LEVELS = [{ goal: 40 }, { goal: 70 }, { goal: 100 }];
-const LEVEL = Math.max(1, Math.min(DES_LEVELS.length, parseInt(QS.get('level'), 10) || DES_LEVELS.length));
-const GOAL = DES_LEVELS[LEVEL - 1].goal;
+// ---------- niveaux (Dés v2) ----------
+// solo : atteindre `target` points en `throws` lancers max (la cagnotte restante est encaissée au dernier lancer).
+//   score = points + 10 par lancer en rab ; ★ gagné, ★★ 1 lancer en rab, ★★★ 2 lancers en rab ou plus.
+// race : premier à `target` contre Gaston (ai : prudent / casse-cou / malin), aiStart = avance de Gaston.
+//   score = tes points + (target − points de Gaston) ; ★★★ si Gaston a gagné ≤ 25 % du chemin, ★★ ≤ 60 %.
+// Règles spéciales : dbl = les doubles comptent ×2 ; bust = faces qui vident la cagnotte (double 1 = total à zéro).
+// Barème calibré par simulation (encaisser vers 6-8 pts) : solo de 90 % à ~50 % de réussite, duels de ~65 % à ~35 %.
+const LEVELS = [
+  { mode: 'solo', target: 15, throws: 5, title: 'Premiers lancers' },
+  { mode: 'solo', target: 20, throws: 5, title: 'Encaisse à temps' },
+  { mode: 'race', target: 25, ai: 'prudent', title: 'Gaston le prudent' },
+  { mode: 'solo', target: 25, throws: 6, title: 'Sang-froid' },
+  { mode: 'race', target: 30, ai: 'prudent', title: 'Revanche' },
+  { mode: 'solo', target: 30, throws: 6, dbl: true, title: 'Doubles ×2' },
+  { mode: 'race', target: 30, ai: 'joueur', title: 'Gaston le casse-cou' },
+  { mode: 'solo', target: 35, throws: 7, title: 'La grosse mise' },
+  { mode: 'race', target: 30, ai: 'joueur', dbl: true, title: 'Casse-cou ×2' },
+  { mode: 'solo', target: 15, throws: 6, bust: [1, 6], title: 'Les 6 brûlent' },
+  { mode: 'race', target: 35, ai: 'malin', title: 'Gaston le malin' },
+  { mode: 'solo', target: 40, throws: 8, title: 'Marathon' },
+  { mode: 'race', target: 30, ai: 'malin', aiStart: 10, title: 'Handicap' },
+  { mode: 'solo', target: 20, throws: 7, bust: [1, 6], title: 'Le grand final' },
+];
+const AI_NAME = { prudent: 'Gaston le prudent', joueur: 'Gaston le casse-cou', malin: 'Gaston le malin' };
+const goalText = L => L.mode === 'solo'
+  ? `Fais ${L.target} points en ${L.throws} lancers`
+  : L.aiStart ? `Gaston part avec ${L.aiStart}\u00a0: premier à ${L.target}` : `Bats ${AI_NAME[L.ai]}\u00a0: premier à ${L.target}`;
+const ruleChips = L => [L.dbl && 'Doubles ×2', (L.bust || []).includes(6) && 'Un 6 vide aussi la mise',
+  L.mode === 'race' && L.aiStart && AI_NAME[L.ai]].filter(Boolean);
+// fil : ?level=N (à partir de 1) force le niveau, ?embed=1 masque la navigation.
+// Fin de niveau : parent.postMessage({ gd:'end', game:'des', level, score, stars (0 = raté) }, '*').
 const EMBED = QS.get('embed') === '1';
 if (EMBED) document.documentElement.classList.add('embed');
-const tell = m => { try { if (parent !== window) parent.postMessage(Object.assign({ game: 'des', level: LEVEL }, m), '*'); } catch (e) {} };
+const SAVE_KEY = 'des.v2';
+const save = (() => { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY)); if (o && Array.isArray(o.stars)) return o; } catch (e) {} return { stars: [], best: [] }; })();
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+const QL = parseInt(QS.get('level'), 10);
+let LV = QL > 0 ? Math.min(QL, LEVELS.length) - 1 : Math.max(0, LEVELS.findIndex((_, i) => !(save.stars[i] > 0)));
+if (LV < 0 || !(QL > 0) && LEVELS.every((_, i) => save.stars[i] > 0)) LV = LEVELS.length - 1;
+let L, GOAL, SOLO, BUST, DBL, AISTART;
+function applyLevel(i) {
+  LV = i; L = LEVELS[i]; GOAL = L.target; SOLO = L.mode === 'solo';
+  BUST = L.bust || [1]; DBL = !!L.dbl; AISTART = SOLO ? 0 : (L.aiStart || 0);
+}
+applyLevel(LV);
+const tell = m => { try { if (parent !== window) parent.postMessage(Object.assign({ game: 'des', level: LV + 1 }, m), '*'); } catch (e) {} };
 const COL = { gold: '#ffc547', coral: '#ff7a5c', red: '#e8474c', green: '#4cc38a', cream: '#f6ead2', ink: '#2b2420' };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -142,8 +204,9 @@ const store = {
   get(k) { try { return parseInt(localStorage.getItem(k) || '0', 10) || 0; } catch (e) { return 0; } },
   set(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
 };
-let wins = store.get('des.wins'), losses = store.get('des.losses');
-$('winsN').textContent = wins;
+const totalStars = () => save.stars.reduce((a, b) => a + (b || 0), 0);
+$('winsN').textContent = totalStars();
+void store;
 
 // ---------- son (WebAudio synthétisé) ----------
 let AC = null, master = null, noiseBuf = null, lastClick = 0;
@@ -279,9 +342,14 @@ function renderStatic() {
   const ex = F.x + F.w / 2, ey = F.y + F.h * .34;
   g.strokeStyle = 'rgba(0,0,0,.13)'; g.lineWidth = 2;
   g.beginPath(); g.ellipse(ex, ey, Math.min(F.w * .3, 110), 34, 0, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = 'rgba(0,0,0,.18)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `800 13px ${FONT}`; g.fillText('PREMIER À', ex, ey - 9);
-  g.font = `900 22px ${FONT}`; g.fillText(String(GOAL), ex, ey + 11);
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `800 13px ${FONT}`; g.fillText(SOLO ? 'OBJECTIF' : 'PREMIER À', ex, ey - 9);
+  const big = SOLO ? `${GOAL} en ${L.throws} lancers` : String(GOAL);
+  g.font = `900 22px ${FONT}`;
+  const fz = Math.min(22, 22 * Math.min(F.w * .56, 200) / g.measureText(big).width);
+  g.font = `900 ${fz.toFixed(1)}px ${FONT}`; g.fillText(big, ex, ey + 11);
+  const chips = ruleChips(L);
+  if (chips.length) { g.font = `800 12px ${FONT}`; g.fillStyle = 'rgba(0,0,0,.24)'; g.fillText(chips.join(' · ').toUpperCase(), ex, ey + 46); }
 }
 
 function readSafe() {
@@ -294,7 +362,7 @@ function resize() {
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   readSafe(); layout(); renderStatic();
   for (const d of dice) { d.x = clamp(d.x, Lay.b.x0, Lay.b.x1); d.y = clamp(d.y, Lay.b.y0, Lay.b.y1); }
-  const f = Lay.felt; const end = $('end'); end.style.top = (f.y + f.h / 2) + 'px';
+  const f = Lay.felt; $('end').style.top = $('intro').style.top = (f.y + f.h / 2) + 'px';
 }
 
 // ---------- dés en 3D (projection oblique) ----------
@@ -450,7 +518,9 @@ function drawDie(d, ox, oy) {
 }
 
 // ---------- état de jeu ----------
-const S = { turn: 'p', state: 'idle', pot: 0, score: { p: 0, ai: 0 }, aiTarget: 20, throwsSession: 0, winner: null };
+const S = { turn: 'p', state: 'idle', pot: 0, score: { p: 0, ai: 0 }, aiTarget: 20, throwsSession: 0, throws: 0, winner: null, stars: 0, lvScore: 0 };
+const throwsLeft = () => SOLO ? Math.max(0, L.throws - S.throws) : Infinity;
+const rig = []; // tests headless : valeurs forcées des prochains lancers, ex. __des.rig.push([3, 4])
 const disp = { p: 0, ai: 0, pot: 0, gauge: 0, potPop: 0, flash: { p: 0, ai: 0 }, flashCol: { p: COL.gold, ai: COL.coral }, redFlash: 0 };
 let T = 0, timers = [], parts = [], texts = [], banner = null, shakeA = 0, hold = null;
 function after(sec, fn) { timers.push({ t: T + sec, fn }); }
@@ -490,13 +560,26 @@ function restPos(i) { return [W / 2 + (i ? 1 : -1) * DH * 1.4, Lay.b.y1 - DH * .
 
 function newGame() {
   timers = []; parts = []; texts = []; banner = null; hold = null;
-  S.turn = 'p'; S.state = 'idle'; S.pot = 0; S.score = { p: 0, ai: 0 }; S.winner = null;
-  disp.p = disp.ai = disp.pot = 0;
+  S.turn = 'p'; S.state = 'idle'; S.pot = 0; S.score = { p: 0, ai: AISTART }; S.winner = null; S.throws = 0;
+  disp.p = 0; disp.ai = AISTART; disp.pot = 0;
   $('end').classList.remove('show');
   dice.forEach((d, i) => { const p = restPos(i); d.x = p[0]; d.y = p[1]; d.z = 0; d.vx = d.vy = d.vz = 0; d.mode = 'rest'; d.R = faceUpRot(); d.val = upValue(d.R); d.glow = 0; });
   setMood('happy', 1);
-  after(.4, () => say('Premier à ' + GOAL + ' gagne. À toi !', 'happy', 2.4));
+  $('lvN').textContent = (LV + 1) + '/' + LEVELS.length;
+  showIntro();
+  const line = SOLO ? (BUST.includes(6) ? 'Les 6 aussi, ha ha !' : DBL ? 'Les doubles valent double !' : 'Montre-moi ce que tu sais faire !')
+    : L.ai === 'prudent' ? 'Moi, j\'encaisse vite. À toi !' : L.ai === 'joueur' ? 'Moi, je ne m\'arrête jamais !' : 'Je te vois venir... À toi !';
+  after(2.2, () => say(line, 'happy', 2.2));
 }
+let introTimer = 0;
+function showIntro() {
+  $('introLv').textContent = 'Niveau ' + (LV + 1) + ' · ' + L.title;
+  $('introG').textContent = goalText(L);
+  $('introC').innerHTML = ruleChips(L).map(c => '<span>' + c + '</span>').join('');
+  $('intro').classList.add('show');
+  clearTimeout(introTimer); introTimer = setTimeout(hideIntro, 2600 / SPEED);
+}
+function hideIntro() { clearTimeout(introTimer); $('intro').classList.remove('show'); }
 
 function throwDice(vx, vy) {
   let sp = Math.hypot(vx, vy);
@@ -509,13 +592,16 @@ function throwDice(vx, vy) {
     d.w = [rand(-26, 26), rand(-26, 26), rand(-14, 14)];
   });
   S.state = 'rolling'; sfx.whoosh(); sfx.rattle();
-  if (S.turn === 'p') S.throwsSession++;
+  if (S.turn === 'p') { S.throwsSession++; S.throws++; }
+  hideIntro();
 }
 
 function resolve() {
-  const a = dice[0].val, b = dice[1].val, who = S.turn, sum = a + b;
+  if (rig.length) { const v = rig.shift(); dice[0].val = v[0]; dice[1].val = v[1]; }
+  const a = dice[0].val, b = dice[1].val, who = S.turn, bad = v => BUST.includes(v);
+  const dbl = DBL && a === b, sum = (a + b) * (dbl ? 2 : 1);
   const mx = (dice[0].x + dice[1].x) / 2, my = Math.min(dice[0].y, dice[1].y) - DH * 2.4;
-  dice.forEach(d => { d.glow = 1; d.glowCol = d.val === 1 ? COL.red : COL.gold; });
+  dice.forEach(d => { d.glow = 1; d.glowCol = bad(d.val) ? COL.red : COL.gold; });
   if (a === 1 && b === 1) {
     const lostAll = S.score[who] + S.pot;
     S.score[who] = 0; S.pot = 0;
@@ -528,7 +614,7 @@ function resolve() {
     else say(pick(['Nooon ! Pas ça !', 'Mes points ! Grrr !']), 'rage', 2.4);
     S.state = 'wait'; after(1.9, nextTurn);
     void lostAll;
-  } else if (a === 1 || b === 1) {
+  } else if (bad(a) || bad(b)) {
     const lost = S.pot; S.pot = 0;
     shake(9); disp.redFlash = .6; buzz(100); sfx.bust(false);
     floatText(mx, my, lost > 0 ? 'Raté ! -' + lost : 'Raté !', COL.red, 30, 1.4);
@@ -538,10 +624,12 @@ function resolve() {
     S.state = 'wait'; after(1.5, nextTurn);
   } else {
     S.pot += sum; disp.potPop = 1;
-    floatText(mx, my, '+' + sum, COL.gold, 34);
+    floatText(mx, my, '+' + sum + (dbl ? ' (×2)' : ''), COL.gold, 34);
     flyChips(mx, my + DH, Lay.stack.x, Lay.stack.y - 14, Math.min(6, Math.ceil(sum / 2)));
     sfx.good(sum); buzz(12);
     if (S.score[who] + S.pot >= GOAL) { S.state = 'wait'; after(.8, () => bank(who)); return; }
+    // solo : plus de lancer → la cagnotte est encaissée d'office
+    if (SOLO && throwsLeft() === 0) { S.state = 'wait'; after(.8, () => bank(who)); return; }
     if (who === 'p') {
       S.state = 'idle';
       if (S.pot >= 22) say(pick(['Gloups...', 'Arrête-toi... ou pas !', 'Ça sent le 1, non ?']), 'sweat', 2);
@@ -552,10 +640,13 @@ function resolve() {
 }
 
 function aiTarget() {
+  // prudent : encaisse vers 10 ; casse-cou : vise ~24 ; malin : ~17 et s'adapte à l'écart
   const me = S.score.ai, op = S.score.p;
-  let t = 20 + Math.round(rand(-4, 4));
-  if (op >= GOAL * .8) t = Math.max(t, 28); else if (op - me > GOAL / 4) t += 6; else if (me - op > GOAL / 4) t -= 5;
-  return Math.max(8, Math.min(t, GOAL - me));
+  let t;
+  if (L.ai === 'prudent') t = 10 + Math.round(rand(-2, 2));
+  else if (L.ai === 'joueur') t = 24 + Math.round(rand(-4, 4));
+  else { t = 17 + Math.round(rand(-3, 3)); if (op >= GOAL * .8) t = Math.max(t, 25); else if (op - me > GOAL / 4) t += 6; else if (me - op > GOAL / 4) t -= 4; }
+  return Math.max(6, Math.min(t, GOAL - me));
 }
 function aiAfterRoll() {
   S.state = 'wait';
@@ -589,6 +680,13 @@ function bank(who) {
 }
 
 function nextTurn() {
+  if (SOLO) {
+    S.pot = 0;
+    const left = throwsLeft();
+    if (left === 0) { gameOver(S.score.p >= GOAL ? 'p' : 'ai'); return; }
+    if (left === 1) banner = { text: 'Dernier lancer !', col: COL.coral, t: 0, life: 1.2 };
+    S.state = 'idle'; return;
+  }
   S.pot = 0; S.turn = S.turn === 'p' ? 'ai' : 'p';
   banner = { text: S.turn === 'p' ? 'À toi !' : 'Au tour de Gaston', col: S.turn === 'p' ? COL.gold : COL.coral, t: 0, life: 1.2 };
   if (S.turn === 'p') S.state = 'idle';
@@ -597,19 +695,38 @@ function nextTurn() {
 
 function gameOver(who) {
   S.state = 'over'; S.winner = who;
-  if (who === 'p') { wins++; store.set('des.wins', wins); confetti(); sfx.win(); say(pick(['Bravo... Revanche ?', 'Grrr ! Revanche !']), 'sad', 99); buzz([30, 40, 30, 40, 60]); }
-  else { losses++; store.set('des.losses', losses); sfx.lose(); say(pick(['Gagné ! Revanche ?', 'Hé hé ! Encore une ?']), 'mock', 99); }
-  $('winsN').textContent = wins;
-  $('endTitle').textContent = who === 'p' ? 'Gagné !' : 'Perdu !';
-  $('endTitle').style.color = who === 'p' ? COL.gold : COL.coral;
-  $('endScore').innerHTML = `<span class="p">Toi ${S.score.p}</span> &nbsp;-&nbsp; <span class="a">Gaston ${S.score.ai}</span>`;
-  $('endW').textContent = wins; $('endL').textContent = losses;
+  const won = who === 'p', p = S.score.p, ai = S.score.ai;
+  // barème (voir LEVELS) — stars 0 = niveau raté
+  let stars = 0, score = p, hint = '';
+  if (SOLO) {
+    const left = throwsLeft();
+    if (won) { stars = left >= 2 ? 3 : left >= 1 ? 2 : 1; score = p + 10 * left; }
+    hint = won && stars === 3 ? `${left} lancers en rab, parfait !` : won ? `Finis avec 2 lancers en rab pour ★★★`
+      : `${p} / ${GOAL} points. Encaisse plus tôt pour garder tes points !`;
+  } else {
+    const rel = Math.max(0, ai - AISTART) / Math.max(1, GOAL - AISTART), cap = Math.floor(AISTART + .25 * (GOAL - AISTART));
+    if (won) { stars = rel <= .25 ? 3 : rel <= .6 ? 2 : 1; score = p + Math.max(0, GOAL - ai); }
+    hint = won && stars === 3 ? 'Gaston n\'a rien vu venir !' : won ? `Garde Gaston à ${cap} points ou moins pour ★★★` : 'Gaston a encaissé avant toi. Revanche ?';
+  }
+  S.stars = stars; S.lvScore = score;
+  save.stars[LV] = Math.max(save.stars[LV] || 0, stars); save.best[LV] = Math.max(save.best[LV] || 0, score); persist();
+  if (won) { confetti(); sfx.win(); say(SOLO ? pick(['Pfff... pas mal.', 'Chanceux !']) : pick(['Bravo... Revanche ?', 'Grrr ! Revanche !']), 'sad', 99); buzz([30, 40, 30, 40, 60]); }
+  else { sfx.lose(); say(pick(['Ha ha ! Encore une ?', 'Hé hé ! Raté !']), 'mock', 99); }
+  $('winsN').textContent = totalStars();
+  $('endTitle').textContent = won ? (stars === 3 ? 'Parfait !' : 'Gagné !') : 'Raté !';
+  $('endTitle').style.color = won ? COL.gold : COL.coral;
+  $('endScore').innerHTML = SOLO ? `${p} / ${GOAL} points · score <span class="p">${score}</span>`
+    : `<span class="p">Toi ${p}</span> &nbsp;-&nbsp; <span class="a">Gaston ${ai}</span> · score <span class="p">${score}</span>`;
+  $('endHint').textContent = hint;
+  $('endStars').innerHTML = [0, 1, 2].map(k => `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="${k < stars ? '#ffc547' : 'rgba(255,255,255,.14)'}"/></svg>`).join('');
+  const last = LV === LEVELS.length - 1;
+  $('next').style.display = won && !last ? '' : 'none';
+  $('againT').textContent = won ? 'Rejouer' : 'Réessayer';
+  setTimeout(() => [...$('endStars').children].forEach((sv, k) => setTimeout(() => sv.classList.add('in'), k * 180)), 900 / SPEED);
   $('endIco').innerHTML = who === 'p'
     ? '<path d="M18 10h28v14a14 14 0 0 1-28 0z" fill="#ffc547"/><path d="M18 14h-7a8 8 0 0 0 9 11M46 14h7a8 8 0 0 1-9 11" fill="none" stroke="#ffc547" stroke-width="4"/><rect x="29" y="37" width="6" height="9" fill="#ffc547"/><rect x="20" y="46" width="24" height="7" rx="3" fill="#ffc547"/><circle cx="32" cy="22" r="4" fill="#fff6e4" opacity=".7"/>'
     : '<circle cx="32" cy="34" r="22" fill="#ff7a5c"/><path d="M22 30q4-5 8 0M34 30q4-5 8 0" fill="none" stroke="#2b2420" stroke-width="3" stroke-linecap="round"/><ellipse cx="32" cy="42" rx="8" ry="6" fill="#5a1e1a"/><ellipse cx="32" cy="45" rx="4" ry="2.5" fill="#ff9aa2"/>';
-  // score du niveau : tes points + bonus d'avance sur Gaston ; étoiles selon le score de Gaston (0 = perdu)
-  const stars = who !== 'p' ? 0 : S.score.ai <= GOAL * .4 ? 3 : S.score.ai <= GOAL * .75 ? 2 : 1;
-  tell({ gd: 'end', score: S.score.p + Math.max(0, S.score.p - S.score.ai), stars });
+  tell({ gd: 'end', score, stars });
   setTimeout(() => $('end').classList.add('show'), 700 / SPEED);
 }
 
@@ -646,6 +763,11 @@ cv.addEventListener('pointerup', release);
 cv.addEventListener('pointercancel', release);
 bankBtn.addEventListener('click', () => { audioUnlock(); if (S.turn === 'p' && S.state === 'idle' && S.pot > 0) bank('p'); });
 $('again').addEventListener('click', () => { audioUnlock(); newGame(); });
+function goLevel(i) {
+  applyLevel(i); renderStatic(); newGame(); announce();
+  try { const u = new URL(location.href); u.searchParams.set('level', i + 1); history.replaceState(null, '', u); } catch (e) {}
+}
+$('next').addEventListener('click', () => { audioUnlock(); if (LV < LEVELS.length - 1) goLevel(LV + 1); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
@@ -755,10 +877,11 @@ function draw() {
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 
 function drawCards() {
-  card(Lay.cardAI, 'Gaston', disp.ai, COL.coral, 'ai');
-  card(Lay.cardP, 'Toi', disp.p, COL.gold, 'p');
+  if (SOLO) card(Lay.cardAI, 'Lancers', throwsLeft(), throwsLeft() <= 1 ? COL.coral : COL.cream, 'left', L.throws);
+  else card(Lay.cardAI, 'Gaston', disp.ai, COL.coral, 'ai', GOAL);
+  card(Lay.cardP, 'Toi', disp.p, COL.gold, 'p', GOAL);
 }
-function card(c, name, val, colr, who) {
+function card(c, name, val, colr, who, max) {
   const active = S.turn === who && S.state !== 'over';
   ctx.save();
   rr(ctx, c.x, c.y, c.w, c.h, 16);
@@ -775,15 +898,15 @@ function card(c, name, val, colr, who) {
   ctx.textAlign = 'right'; ctx.font = `800 26px ${FONT}`; ctx.fillStyle = colr;
   const v = Math.round(val);
   ctx.fillText(String(v), c.x + c.w - 30, c.y + 25);
-  ctx.font = `700 11px ${FONT}`; ctx.fillStyle = 'rgba(246,234,210,.45)'; ctx.fillText('/' + GOAL, c.x + c.w - 4, c.y + 30);
+  ctx.font = `700 11px ${FONT}`; ctx.fillStyle = 'rgba(246,234,210,.45)'; ctx.fillText('/' + max, c.x + c.w - 4, c.y + 30);
   // barre
   const bx = c.x + 12, by = c.y + c.h - 13, bwid = c.w - 24;
   rr(ctx, bx, by, bwid, 6, 3); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
-  const fw = bwid * clamp(val / GOAL, 0, 1);
+  const fw = bwid * clamp(val / max, 0, 1);
   if (fw > 1) { rr(ctx, bx, by, Math.max(6, fw), 6, 3); ctx.fillStyle = colr; ctx.fill(); }
   // cagnotte en aperçu (ce qui est en jeu)
   if (active && S.pot > 0) {
-    const pw = bwid * clamp((val + disp.pot) / GOAL, 0, 1) - fw;
+    const pw = bwid * clamp((val + disp.pot) / max, 0, 1) - fw;
     if (pw > 1) { rr(ctx, bx + fw, by, pw, 6, 3); ctx.fillStyle = hexA(colr, .35 + .2 * Math.sin(T * 6)); ctx.fill(); }
   }
   ctx.restore();
@@ -916,16 +1039,23 @@ function drawHint() {
   if (S.throwsSession < 3 && S.pot === 0) {
     const y = F.y + F.h * .52;
     ctx.font = `700 15px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    const a = 'Glisse pour lancer. Un ', b = ' vide la cagnotte.';
-    let wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
-    const fs = Math.min(15, 15 * (F.w - 60) / (wa + wb + 18));
-    if (fs < 15) { ctx.font = `700 ${fs.toFixed(1)}px ${FONT}`; wa = ctx.measureText(a).width; wb = ctx.measureText(b).width; }
-    const ic = 18, tot = wa + ic + wb;
+    const a = 'Glisse pour lancer. Un ', b = ' vide la cagnotte.', ou = ' ou ';
+    const two = BUST.length > 1;
+    let wa = ctx.measureText(a).width, wb = ctx.measureText(b).width, wo = two ? ctx.measureText(ou).width : 0;
+    const ic = 18, icons = ic * BUST.length + wo;
+    const fs = Math.min(15, 15 * (F.w - 60) / (wa + wb + icons));
+    if (fs < 15) { ctx.font = `700 ${fs.toFixed(1)}px ${FONT}`; wa = ctx.measureText(a).width; wb = ctx.measureText(b).width; wo = two ? ctx.measureText(ou).width : 0; }
+    const tot = wa + ic * BUST.length + wo + wb;
     let x = cx - tot / 2;
     rr(ctx, x - 12, y - 16, tot + 24, 32, 16); ctx.fillStyle = 'rgba(10,40,24,.45)'; ctx.fill();
     ctx.fillStyle = 'rgba(255,248,232,.95)'; ctx.fillText(a, x, y); x += wa;
-    rr(ctx, x + 1, y - 8, 16, 16, 4); ctx.fillStyle = '#fbf6ea'; ctx.fill();
-    ctx.fillStyle = COL.red; ctx.beginPath(); ctx.arc(x + 9, y, 3.2, 0, Math.PI * 2); ctx.fill(); x += ic;
+    BUST.forEach((v, i) => {
+      if (i) { ctx.fillStyle = 'rgba(255,248,232,.95)'; ctx.fillText(ou, x, y); x += wo; }
+      rr(ctx, x + 1, y - 8, 16, 16, 4); ctx.fillStyle = '#fbf6ea'; ctx.fill();
+      ctx.fillStyle = v === 1 ? COL.red : '#3a2a20';
+      for (const p of PIPS[v]) { ctx.beginPath(); ctx.arc(x + 9 + p[0] * 9, y + p[1] * 9, v === 1 ? 3.2 : 1.6, 0, Math.PI * 2); ctx.fill(); }
+      x += ic;
+    });
     ctx.fillStyle = 'rgba(255,248,232,.95)'; ctx.fillText(b, x, y);
   }
 }
@@ -1023,12 +1153,16 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize(); newGame();
 requestAnimationFrame(frame);
-tell({ gd: 'ready', title: 'Premier à ' + GOAL, goal: 'Atteins ' + GOAL + ' points avant Gaston, un 1 et tu perds ta mise' });
+function announce() { tell({ gd: 'ready', title: L.title, goal: goalText(L) + (ruleChips(L).length ? ' · ' + ruleChips(L).join(' · ') : '') }); }
+announce();
 
 window.__des = {
   get state() { return S.state; }, get turn() { return S.turn; }, get pot() { return S.pot; },
   get score() { return { p: S.score.p, ai: S.score.ai }; }, get dice() { return dice.map(d => d.val); }, get winner() { return S.winner; },
-  GOAL, LEVEL, finish: who => { S.score[who] = GOAL; gameOver(who); }
+  get level() { return LV + 1; }, get goal() { return GOAL; }, get left() { return throwsLeft(); },
+  get result() { return { stars: S.stars, score: S.lvScore }; }, LEVELS, rig, goLevel: n => goLevel(n - 1),
+  throw: () => { if (S.turn === 'p' && S.state === 'idle') throwDice(0, -1200); }, bank: () => bankBtn.click(),
+  finish: who => { S.score[who] = GOAL; gameOver(who); }
 };
 })();
 </script>
