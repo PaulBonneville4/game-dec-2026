@@ -137,6 +137,7 @@
   <button class="pill ghost" id="closeMap">Retour au ciel</button>
 </div>
 
+<script src="../commun/son-ios.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -278,9 +279,11 @@ const PENTA = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1
 function audio() {
   if (!save.sound) return null;
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state !== 'running' && ac.state !== 'closed') ac.resume();   // 'interrupted' aussi (iOS)
   return ac;
 }
+// iPhone : déblocage dans un vrai geste (touchend/click) + mode silencieux + pastille « Activer le son »
+if (window.SonIOS) SonIOS.attach(audio);
 function tone(freq, when = 0, dur = 1.1, vol = .16, type = 'sine') {
   const a = audio(); if (!a) return;
   const t = a.currentTime + when, o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain();

@@ -313,6 +313,7 @@
 </div>
 <canvas id="fx"></canvas>
 
+<script src="../commun/son-ios.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -854,6 +855,8 @@ $('#start').addEventListener('pointerdown', e => {
   setTimeout(() => loadLevel(FORCED >= 0 ? FORCED : unlocked()), 250);
 });
 document.addEventListener('pointerdown', () => { if (ctx && ctx.state !== 'running') ctx.resume(); }, true);
+// iPhone : déblocage dans un vrai geste (touchend/click) + mode silencieux + pastille « Activer le son »
+if (window.SonIOS) SonIOS.attach(() => { initAudio(); return ctx; });
 document.addEventListener('visibilitychange', () => { if (!ctx) return; document.hidden ? ctx.suspend() : ctx.resume(); });
 document.addEventListener('dblclick', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());

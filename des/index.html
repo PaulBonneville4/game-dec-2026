@@ -125,6 +125,7 @@
   </div>
   <div id="intro"><div class="lv" id="introLv"></div><div class="g" id="introG"></div><div class="chips" id="introC"></div></div>
 </div>
+<script src="../commun/son-ios.js"></script>
 <script>
 (() => {
 'use strict';
@@ -220,8 +221,10 @@ function audioUnlock() {
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { AC = null; }
   }
-  if (AC && AC.state === 'suspended') AC.resume();
+  if (AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume();   // 'interrupted' aussi (iOS)
 }
+// iPhone : déblocage dans un vrai geste (touchend/click) + mode silencieux + pastille « Activer le son »
+if (window.SonIOS) SonIOS.attach(() => { audioUnlock(); return AC; });
 function click(vol, freq, dur, at) {
   if (!AC || vol < .01) return;
   const now = AC.currentTime + (at || 0);
