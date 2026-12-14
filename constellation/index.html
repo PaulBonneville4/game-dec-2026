@@ -59,7 +59,12 @@
     transition: opacity .4s ease, transform .4s ease;
   }
   footer.off { opacity: 0; transform: translateY(12px); }
-  #hint { margin: 0 0 14px; font-size: 15px; opacity: .72; max-width: 320px; line-height: 1.35; }
+  #hint { margin: 0 0 10px; font-size: 15px; opacity: .72; max-width: 320px; line-height: 1.35; }
+  #hint:empty { display: none; }
+  #goal { margin: 0 0 12px; font-size: 13px; color: var(--lav); white-space: nowrap; letter-spacing: .01em; }
+  #goal span { transition: opacity .3s ease, color .3s ease; }
+  #goal span.ok { color: var(--gold); }
+  #goal span.lost { opacity: .4; text-decoration: line-through; }
   #dots { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; max-width: 300px; }
   #dots s {
     width: 8px; height: 8px; border-radius: 50%; background: rgba(185, 182, 255, .25);
@@ -82,7 +87,16 @@
     margin: 6px 0 16px; font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-style: italic; font-weight: 400;
     font-size: 30px; color: var(--gold); text-shadow: 0 0 18px rgba(255, 210, 122, .45);
   }
-  .row { display: flex; gap: 10px; justify-content: center; }
+  #win h2 { margin-bottom: 6px; }
+  .wstars { display: flex; justify-content: center; gap: 4px; margin: 0 0 6px; }
+  .wstars svg { width: 30px; height: 30px; fill: rgba(185, 182, 255, .18); transform: scale(0); transition: transform .45s cubic-bezier(.3, 1.9, .5, 1); }
+  .wstars svg:nth-child(2) { width: 38px; height: 38px; margin-top: -6px; }
+  .wstars svg.in { transform: scale(1); }
+  .wstars svg.on { fill: var(--gold); filter: drop-shadow(0 0 6px rgba(255, 210, 122, .7)); }
+  #winStat { margin: 0 0 4px; font-size: 14px; opacity: .8; }
+  #winTip { margin: 0 0 14px; font-size: 13px; color: var(--lav); opacity: .85; min-height: 1em; }
+  .row { display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .pill.round { padding: 0; width: 48px; height: 48px; font-size: 20px; }
   .pill {
     border: 0; border-radius: 999px; padding: 13px 26px; font-size: 16px; font-weight: 600;
     background: linear-gradient(180deg, #ffe3a3, #ffc861); color: #2a1d3d;
@@ -101,8 +115,11 @@
   #map.show { opacity: 1; pointer-events: auto; }
   #map h3 { margin: 0; font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-style: italic; font-weight: 400; font-size: 24px; color: var(--gold); }
   #map p { margin: 4px 0 6px; font-size: 13px; opacity: .6; }
-  #mapc { flex: 1; width: 100%; max-width: 520px; min-height: 0; touch-action: none; }
-  html.embed .back, html.embed #mapBtn { visibility: hidden; }
+  #mapScroll { flex: 1; width: 100%; max-width: 520px; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-bottom: 12px;
+    -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+  #mapc { display: block; width: 100%; touch-action: pan-y; }
+  html.embed .back, html.embed #mapBtn, html.custom #mapBtn, html.custom #winMap { visibility: hidden; }
+  html.custom #winMap { display: none; }
   html.embed #win, html.embed #map { display: none; }
 </style>
 </head>
@@ -112,11 +129,12 @@
 <header>
   <a class="back" href="../labo/">← tous les jeux</a>
   <div class="title"><b>Constellation</b><span id="lvl">I</span></div>
-  <button class="chip" id="mapBtn" aria-label="Carte du ciel"><i><svg class="st" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z"/></svg></i><span id="count">0/10</span></button>
+  <button class="chip" id="mapBtn" aria-label="Carte du ciel"><i><svg class="st" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z"/></svg></i><span id="count">0/0</span></button>
 </header>
 
 <footer id="foot">
-  <p id="hint">Relie toutes les étoiles d’un seul trait, sans lever le doigt.</p>
+  <p id="hint"></p>
+  <p id="goal"></p>
   <div id="dots"></div>
   <button class="sound" id="snd" aria-label="Son">♪</button>
 </footer>
@@ -124,8 +142,12 @@
 <div id="win">
   <div class="kicker"><svg class="st" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z"/></svg> constellation révélée <svg class="st" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0Q5.6 4.4 10 5Q5.6 5.6 5 10Q4.4 5.6 0 5Q4.4 4.4 5 0Z"/></svg></div>
   <h2 id="winName">—</h2>
+  <div class="wstars" id="winStars"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg></div>
+  <p id="winStat"></p>
+  <p id="winTip"></p>
   <div class="row">
-    <button class="pill ghost" id="winMap">Carte du ciel</button>
+    <button class="pill ghost round" id="againBtn" aria-label="Rejouer">↺</button>
+    <button class="pill ghost" id="winMap">Carte</button>
     <button class="pill" id="nextBtn">Suivante →</button>
   </div>
 </div>
@@ -133,7 +155,7 @@
 <div id="map">
   <h3>Carte du ciel</h3>
   <p id="mapSub">Touchez une constellation pour la rejouer.</p>
-  <canvas id="mapc"></canvas>
+  <div id="mapScroll"><canvas id="mapc"></canvas></div>
   <button class="pill ghost" id="closeMap">Retour au ciel</button>
 </div>
 
@@ -141,14 +163,23 @@
 <script>
 'use strict';
 /* =====================================================================
-   NIVEAUX — coordonnées dans une boîte ~0..11, y vers le bas.
+   NIVEAUX — un niveau = un objet JSON sérialisable (voir encodeLevel/decodeLevel plus bas) :
+   { name, nodes: [[x,y]...], edges: [[a,b]...], deco?: [...], par?: secondes }
+   Coordonnées dans une boîte ~0..11, y vers le bas.
    deco : traits révélés à la victoire. l = polyligne [x,y,x,y...], c = cercle [x,y,r] (f:1 = plein)
+   par : temps visé pour l'étoile « chrono » (par défaut calculé depuis le nombre de liens).
+   Ordre = courbe de difficulté (nombre de liens, sommets impairs qui imposent le départ).
    ===================================================================== */
-const LEVELS = [
+const BUILTIN = [
   { name: 'Le Cerf-Volant Rêveur',
     nodes: [[5, 1], [8, 4.5], [5, 9], [2, 4.5]],
     edges: [[0, 1], [1, 2], [2, 3], [3, 0], [1, 3]],
     deco: [{ l: [5, 9, 4.2, 9.7, 5.5, 10.3, 4.5, 11] }, { c: [4.55, 9.85, .13], f: 1 }, { c: [5.05, 10.65, .13], f: 1 }] },
+
+  { name: 'La Bougie Patiente',
+    nodes: [[5, 1], [3.4, 3.6], [6.6, 3.6], [3.4, 9.6], [6.6, 9.6]],
+    edges: [[0, 1], [0, 2], [1, 2], [1, 3], [3, 4], [4, 2]],
+    deco: [{ l: [5, 3.6, 5, 2.6] }, { l: [2.2, 9.6, 7.8, 9.6] }] },
 
   { name: 'La Cabane Endormie',
     nodes: [[2, 9.5], [8, 9.5], [8, 5.5], [2, 5.5], [5, 1.8]],
@@ -160,15 +191,30 @@ const LEVELS = [
     edges: [[0, 1], [1, 2], [2, 3], [3, 0], [2, 4], [4, 5], [5, 2], [1, 3]],
     deco: [{ c: [3, 4.6, .32], f: 1 }, { c: [.5, 3.2, .3] }, { c: [1, 2, .42] }, { l: [3.3, 5.8, 3.9, 5.4] }] },
 
+  { name: 'L’Étoile du Berger',
+    nodes: [[5.5, .8], [10, 4.1], [8.3, 9.4], [2.7, 9.4], [1, 4.1]],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 2], [2, 4], [4, 1], [1, 3], [3, 0]],
+    deco: [{ c: [5.5, 5.4, .3], f: 1 }] },
+
   { name: 'Le Renard Pressé',
     nodes: [[2, .8], [8, .8], [3.2, 4], [5, 3], [6.8, 4], [1.4, 5.6], [8.6, 5.6], [5, 9.6]],
     edges: [[0, 2], [0, 3], [2, 3], [1, 3], [1, 4], [3, 4], [2, 5], [5, 7], [7, 6], [6, 4]],
     deco: [{ l: [3.3, 5.6, 4.1, 5.9] }, { l: [6.7, 5.6, 5.9, 5.9] }, { c: [5, 8.7, .32], f: 1 }] },
 
+  { name: 'Le Voilier Têtu',
+    nodes: [[1, 7], [10, 7], [8, 10], [3, 10], [5.5, 7], [5.5, 1], [9, 5.2], [2, 5.2]],
+    edges: [[0, 4], [4, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 4], [5, 7], [7, 4], [3, 4]],
+    deco: [{ l: [5.5, 1, 6.6, .4, 5.5, .2] }, { l: [-.5, 11, 1.5, 10.6, 3.5, 11, 5.5, 10.6, 7.5, 11, 9.5, 10.6, 11.5, 11] }] },
+
   { name: 'La Théière Distraite',
     nodes: [[5, 1.4], [3, 3.6], [7, 3.6], [8.2, 6], [6.6, 8.6], [3.4, 8.6], [1.8, 6], [10.4, 3.4], [.2, 4.6]],
     edges: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1], [0, 1], [0, 2], [3, 7], [7, 2], [6, 8], [8, 1]],
     deco: [{ c: [5, .9, .3], f: 1 }, { l: [10.3, 2.8, 9.9, 2.1, 10.5, 1.4, 10.1, .7] }, { l: [3.6, 6.1, 6.4, 6.1] }] },
+
+  { name: 'Le Papillon Distrait',
+    nodes: [[5.5, 3], [5.5, 7.6], [1, 1], [.8, 5.4], [10, 1], [10.2, 5.4], [2, 9.8], [9, 9.8]],
+    edges: [[0, 1], [0, 2], [2, 3], [3, 0], [0, 4], [4, 5], [5, 0], [3, 1], [1, 5], [1, 6], [6, 3], [1, 7], [7, 5]],
+    deco: [{ l: [5.5, 3, 4.6, 1.4, 4, 1] }, { l: [5.5, 3, 6.4, 1.4, 7, 1] }, { c: [2.6, 3.4, .35] }, { c: [8.4, 3.4, .35] }] },
 
   { name: 'Le Chat Qui Ne Dort Pas',
     nodes: [[3, .8], [7, .8], [2.6, 3.2], [5, 2.5], [7.4, 3.2], [5, 5.4], [2.4, 9.6], [7.2, 9.6], [9.8, 8.4], [9.6, 5.2]],
@@ -180,21 +226,116 @@ const LEVELS = [
     edges: [[0, 2], [0, 3], [1, 3], [1, 4], [2, 3], [3, 4], [2, 5], [4, 5], [2, 6], [4, 7], [6, 8], [7, 8], [6, 5], [7, 5]],
     deco: [{ c: [4.05, 4.15, .42] }, { c: [5.95, 4.15, .42] }, { c: [4.05, 4.15, .14], f: 1 }, { c: [5.95, 4.15, .14], f: 1 }, { l: [4.2, 9.8, 4, 10.6] }, { l: [5.8, 9.8, 6, 10.6] }] },
 
+  { name: 'Le Moulin Fatigué',
+    nodes: [[5.5, 5], [5.5, .6], [9.9, 5], [5.5, 9.4], [1.1, 5], [8.4, 1.6], [8.9, 8], [2.6, 8.4], [2.1, 2], [4, 10.8], [7, 10.8]],
+    edges: [[0, 1], [1, 5], [5, 0], [0, 2], [2, 6], [6, 0], [0, 3], [3, 7], [7, 0], [0, 4], [4, 8], [8, 0], [3, 9], [9, 10], [10, 3]],
+    deco: [{ c: [5.5, 5, .5] }] },
+
   { name: 'La Baleine Chanteuse',
     nodes: [[.8, 5.6], [3.6, 3.2], [7, 3.6], [9, 5.4], [6.2, 8], [2.8, 8], [10.6, 3], [10.8, 7.2], [2.8, .8], [4.6, .9]],
     edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 6], [6, 7], [7, 3], [1, 8], [8, 9], [9, 1], [0, 4], [5, 2], [2, 4]],
     deco: [{ c: [2.2, 4.9, .22], f: 1 }, { c: [2.2, .2, .2] }, { c: [5.3, .1, .26] }, { l: [-.3, 9.6, 1.2, 9.2, 2.6, 9.6, 4, 9.2, 5.4, 9.6] }] },
+
+  { name: 'La Méduse Rêveuse',
+    nodes: [[2, 4.6], [3.6, 1.8], [7.4, 1.8], [9, 4.6], [5.5, .8], [1.2, 9.4], [4, 10], [7, 10], [9.8, 9.4], [3.8, 4.6], [7.2, 4.6], [5.5, 6.6]],
+    edges: [[1, 4], [4, 2], [3, 10], [10, 11], [11, 9], [9, 0], [0, 5], [9, 6], [10, 7], [3, 8], [5, 6], [7, 8], [6, 11], [11, 7], [1, 9], [2, 10]],
+    deco: [{ c: [4.4, 3, .2], f: 1 }, { c: [6.6, 3, .2], f: 1 }] },
+
+  { name: 'La Pieuvre Facétieuse',
+    nodes: [[3.4, 1.6], [7.6, 1.6], [9.4, 4.6], [5.5, 6.4], [1.6, 4.6], [.4, 8.4], [2.6, 10.6], [4.6, 10.8], [6.4, 10.8], [8.4, 10.6], [10.6, 8.4], [5.5, 3.6]],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 11], [11, 1], [11, 2], [11, 4], [4, 5], [5, 6], [6, 3], [2, 10], [10, 9], [9, 3], [3, 7], [7, 8], [8, 3]],
+    deco: [{ c: [4.4, 3, .22], f: 1 }, { c: [6.6, 3, .22], f: 1 }] },
 
   { name: 'La Couronne Oubliée',
     nodes: [[1, 9.6], [9, 9.6], [9, 7], [1, 7], [.6, 2.6], [5, 1.4], [9.4, 2.6], [3, 5.2], [7, 5.2], [5, 7], [4, 8.3], [5, 9.6], [6, 8.3]],
     edges: [[0, 11], [11, 1], [1, 2], [2, 9], [9, 3], [3, 0], [3, 4], [4, 7], [7, 5], [5, 8], [8, 6], [6, 2], [7, 9], [8, 9], [7, 8], [9, 10], [10, 11], [11, 12], [12, 9]],
     deco: [{ c: [.6, 1.9, .3], f: 1 }, { c: [5, .7, .34], f: 1 }, { c: [9.4, 1.9, .3], f: 1 }] },
 
+  { name: 'La Tortue Sage',
+    nodes: [[5.5, 5.5], [5.5, 2.4], [8.4, 4], [8.4, 7], [5.5, 8.6], [2.6, 7], [2.6, 4], [5.5, .4], [10.4, 2.2], [10.4, 8.8], [.6, 8.8], [.6, 2.2]],
+    edges: [[1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1], [0, 1], [0, 3], [0, 5], [1, 7], [7, 6], [2, 8], [8, 3], [3, 9], [9, 4], [5, 10], [10, 4], [6, 11], [11, 1], [0, 2]],
+    deco: [{ c: [5.5, 1, .14], f: 1 }, { l: [5.5, 8.6, 5.7, 9.8, 6.4, 10.4] }] },
+
+  { name: 'Le Phare Bavard',
+    nodes: [[5.5, .6], [4.2, 2.8], [6.8, 2.8], [3.8, 6], [7.2, 6], [3.2, 10], [7.8, 10], [.6, 1.4], [10.4, 1.4], [.8, 10], [10.2, 10], [5.5, 8]],
+    edges: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4], [3, 5], [4, 6], [5, 6], [1, 7], [7, 3], [2, 8], [8, 4], [5, 9], [6, 10], [3, 11], [11, 4], [5, 11], [11, 6], [9, 3]],
+    deco: [{ l: [-.4, 10, 11.4, 10] }] },
+
   { name: 'Le Dragon Timide',
     nodes: [[.6, 3.4], [2.2, 1.9], [3.6, 3.1], [1.9, 4.6], [4.6, 5.4], [7.2, 4.8], [8.8, 7], [5.6, 7.8], [5.2, .8], [9.4, 1.6], [10.4, 8.6], [9.6, 10.4], [4.4, 9.8], [7.6, 9.8], [8.6, 4]],
     edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [2, 4], [4, 5], [6, 7], [7, 4], [5, 7], [4, 8], [8, 9], [9, 5], [6, 10], [10, 11], [7, 12], [12, 13], [13, 6], [5, 14], [14, 6]],
     deco: [{ c: [2.2, 2.6, .2], f: 1 }, { l: [.3, 3.9, -.3, 4.4, .2, 4.9, -.4, 5.5] }, { l: [11.2, 10.8, 9.6, 10.4] }] },
+
+  { name: 'L’Araignée Polie',
+    nodes: [[5.5, 5.5], [5.5, 2.5], [8.1, 4], [8.1, 7], [5.5, 8.5], [2.9, 7], [2.9, 4], [5.5, .2], [10.6, 2.6], [10.6, 8.4], [5.5, 10.8], [.4, 8.4], [.4, 2.6]],
+    edges: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1], [1, 7], [2, 8], [3, 9], [4, 10], [5, 11], [6, 12], [8, 9], [10, 11], [12, 7]],
+    deco: [{ l: [5.5, .2, 5.5, -1.2] }] },
+
+  { name: 'Le Château de Sable',
+    nodes: [[.8, 10], [10.2, 10], [10.2, 6], [.8, 6], [.8, 2.6], [3, 2.6], [8, 2.6], [10.2, 2.6], [3, 6], [8, 6], [5.5, 1], [5.5, 6], [4, 10], [7, 10], [5.5, 8.2]],
+    edges: [[0, 12], [12, 13], [13, 1], [1, 2], [2, 9], [9, 11], [11, 8], [8, 3], [3, 0], [3, 4], [4, 5], [5, 8], [9, 6], [6, 7], [7, 2], [5, 10], [10, 6], [8, 12], [9, 13], [12, 14], [14, 13], [5, 11], [11, 6]],
+    deco: [{ l: [5.5, 1, 5.5, -.4, 6.6, -.1, 5.5, .2] }] },
+
+  { name: 'Le Grand Ours Câlin',
+    nodes: [[3, 1], [8, 1], [2, 3.2], [5.5, 2.4], [9, 3.2], [3.6, 5.4], [7.4, 5.4], [5.5, 6.6], [1, 7.6], [10, 7.6], [2.6, 10.6], [8.4, 10.6], [5.5, 9.4], [.4, 4.6], [10.6, 4.6]],
+    edges: [[0, 2], [0, 3], [1, 3], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 7], [6, 7], [3, 5], [3, 6], [5, 8], [6, 9], [8, 10], [9, 11], [10, 12], [11, 12], [7, 8], [7, 9], [2, 13], [13, 8], [4, 14], [14, 9]],
+    deco: [{ c: [4.3, 3.8, .2], f: 1 }, { c: [6.7, 3.8, .2], f: 1 }, { c: [5.5, 5, .25], f: 1 }] },
 ];
+
+/* ================= Codec de niveau (pour l'éditeur à venir) =================
+   Niveau ⇄ chaîne courte base64url, utilisable dans une URL : ?l=<code>.
+   Format v1 : '1' n nodes… m edges… d deco… par '~' nom
+   - entiers courts : 1 caractère (0..63) — donc ≤ 64 étoiles et ≤ 63 liens ;
+   - coordonnées : 2 caractères, pas de 0,01, de -3 à 37,95 ; rayons : 2 caractères, pas de 0,01 ;
+   - deco : type (0 polyligne, 1 cercle, 2 cercle plein) puis données ;
+   - par : 2 caractères (0 = automatique) ; nom en UTF-8 base64url après '~'.
+   decode(encode(L)) rend L à l'identique tant que les valeurs ont au plus 2 décimales. */
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function encodeLevel(L) {
+  let o = '1';
+  const ch = v => { if (!(v >= 0 && v < 64) || v !== Math.floor(v)) throw new Error('entier hors limite : ' + v); o += B64[v]; };
+  const w = v => { v = Math.round(v); if (!(v >= 0 && v < 4096)) throw new Error('valeur hors limite'); o += B64[v >> 6] + B64[v & 63]; };
+  const co = v => w((v + 3) * 100);
+  ch(L.nodes.length); L.nodes.forEach(([x, y]) => { co(x); co(y); });
+  ch(L.edges.length); L.edges.forEach(([a, b]) => { ch(a); ch(b); });
+  const deco = L.deco || [];
+  ch(deco.length);
+  deco.forEach(d => {
+    if (d.l) { ch(0); ch(d.l.length / 2); d.l.forEach(co); }
+    else { ch(d.f ? 2 : 1); co(d.c[0]); co(d.c[1]); w(d.c[2] * 100); }
+  });
+  w(L.par || 0);
+  const bytes = new TextEncoder().encode(L.name || '');
+  let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return o + '~' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeLevel(str) {
+  str = String(str || '').trim();
+  const t = str.indexOf('~'), body = t < 0 ? str : str.slice(0, t);
+  if (body[0] !== '1') throw new Error('version inconnue');
+  let p = 1;
+  const ch = () => { if (p >= body.length) throw new Error('code tronqué'); const v = B64.indexOf(body[p++]); if (v < 0) throw new Error('caractère invalide'); return v; };
+  const w = () => ch() * 64 + ch();
+  const co = () => (w() - 300) / 100;
+  const L = { name: '', nodes: [], edges: [] };
+  for (let i = ch(); i > 0; i--) L.nodes.push([co(), co()]);
+  for (let i = ch(); i > 0; i--) L.edges.push([ch(), ch()]);
+  const deco = [];
+  for (let i = ch(); i > 0; i--) {
+    const ty = ch();
+    if (ty === 0) { const l = []; for (let k = ch(); k > 0; k--) l.push(co(), co()); deco.push({ l }); }
+    else if (ty === 1 || ty === 2) { const d = { c: [co(), co(), w() / 100] }; if (ty === 2) d.f = 1; deco.push(d); }
+    else throw new Error('deco inconnue');
+  }
+  if (deco.length) L.deco = deco;
+  const par = w(); if (par) L.par = par;
+  if (p !== body.length) throw new Error('données en trop');
+  if (t >= 0) {
+    const bin = atob(str.slice(t + 1).replace(/-/g, '+').replace(/_/g, '/'));
+    L.name = new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  }
+  return L;
+}
 
 /* ================= Analyse des graphes (vérifiée au chargement) ================= */
 function segDist(p, a, b) {
@@ -237,6 +378,13 @@ function eulerPath(L) { // Hierholzer
   }
   return path.reverse();
 }
+const QS = new URLSearchParams(location.search);
+let CUSTOM = null;
+if (QS.get('l')) {
+  try { const L = decodeLevel(QS.get('l')); if (analyse(L).ok && eulerPath(L).length === L.edges.length + 1) CUSTOM = L; else console.error('Niveau perso invalide'); }
+  catch (e) { console.error('Code de niveau illisible : ' + e.message); }
+}
+const LEVELS = CUSTOM ? [Object.assign({}, CUSTOM, { name: CUSTOM.name || 'Constellation perso' })] : BUILTIN;
 const ANALYSES = LEVELS.map((L, i) => {
   const r = analyse(L);
   if (!r.ok) console.error('Niveau ' + (i + 1) + ' invalide : ' + r.issues.join(', '));
@@ -251,27 +399,49 @@ const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
 const easeInOut = t => { t = clamp(t, 0, 1); return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 const backOut = t => { t = clamp(t, 0, 1); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 const rand = (a, b) => a + Math.random() * (b - a);
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const roman = n => { let r = ''; [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(([v, c]) => { while (n >= v) { r += c; n -= v; } }); return r; };
 const vibrate = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
 /* ================= Sauvegarde ================= */
-const SAVE_KEY = 'constellation-v1';
-let save = { solved: LEVELS.map(() => false), cur: 0, sound: true };
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && Array.isArray(s.solved)) save = Object.assign(save, s); } catch (e) {}
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
-const unlocked = i => save.solved[i] || i === 0 || save.solved[i - 1];
+// v2 : meilleurs résultats indexés par nom (l'ordre des niveaux peut changer). Un niveau perso (?l=) ne sauvegarde rien.
+const SAVE_KEY = 'constellation-v2';
+const V1_ORDER = ['Le Cerf-Volant Rêveur', 'La Cabane Endormie', 'Le Poisson Lune', 'Le Renard Pressé', 'La Théière Distraite', 'Le Chat Qui Ne Dort Pas', 'Le Hibou Philosophe', 'La Baleine Chanteuse', 'La Couronne Oubliée', 'Le Dragon Timide'];
+let save = { best: {}, cur: '', sound: true };
+try {
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+  if (s && s.best) save = Object.assign(save, s);
+  else {
+    const v1 = JSON.parse(localStorage.getItem('constellation-v1'));
+    if (v1 && Array.isArray(v1.solved)) {
+      v1.solved.forEach((ok, i) => { if (ok && V1_ORDER[i]) save.best[V1_ORDER[i]] = { stars: 1, score: 0, time: 0 }; });
+      if (typeof v1.sound === 'boolean') save.sound = v1.sound;
+    }
+  }
+} catch (e) {}
+function persist() { if (CUSTOM) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+const bestOf = i => save.best[LEVELS[i].name] || null;
+const solved = i => !!(bestOf(i) && bestOf(i).stars > 0);
+const unlocked = i => i === 0 || solved(i) || solved(i - 1);
+const totalStars = () => LEVELS.reduce((a, _, i) => a + (bestOf(i) ? bestOf(i).stars : 0), 0);
 
-/* ================= Fil (adaptateur minimal, en attendant Constellation v2) =================
+/* ================= Fil, score et étoiles =================
    ?level=N (à partir de 1) force le niveau, ?embed=1 masque la navigation (retour, carte du ciel, carte de victoire).
-   Fin de niveau : parent.postMessage({ gd:'end', game:'constellation', level, score, stars }, '*').
-   Score = 100 par lien − 15 % par trait raté (plancher 40 %) ; ★★★ sans faute, ★★ ≤ 2 ratés, ★ sinon. */
-const QS = new URLSearchParams(location.search);
+   Début : parent.postMessage({ gd:'ready', game:'constellation', level, title, goal }, '*').
+   Fin   : parent.postMessage({ gd:'end', game:'constellation', level, score, stars }, '*').
+   Le chrono part au premier contact avec une étoile et court jusqu'à la victoire (essais ratés compris).
+   Retour = revenir sur le dernier lien tracé, ou lever le doigt en cours de tracé (on recommence).
+   Étoiles : ★ constellation révélée, +★ sans aucun retour, +★ en moins de « par » secondes.
+   Score = 100 par lien × (1 − 15 % par retour, plancher 40 %) + 20 par seconde gagnée sur le par. */
 const EMBED = QS.get('embed') === '1';
 const FORCED = parseInt(QS.get('level'), 10) > 0 ? Math.min(parseInt(QS.get('level'), 10), LEVELS.length) - 1 : -1;
 if (EMBED) document.documentElement.classList.add('embed');
+if (CUSTOM) document.documentElement.classList.add('custom');
 const tell = m => { try { if (parent !== window) parent.postMessage(Object.assign({ game: 'constellation' }, m), '*'); } catch (e) {} };
-const levelScore = (edges, fails) => Math.round(edges * 100 * Math.max(.4, 1 - .15 * fails));
-const levelStars = fails => fails === 0 ? 3 : fails <= 2 ? 2 : 1;
+const parOf = L => L.par || 5 * Math.round((4 + 1.5 * L.edges.length) / 5);
+const levelScore = (L, backs, secs) => Math.round(L.edges.length * 100 * Math.max(.4, 1 - .15 * backs) + 20 * Math.max(0, Math.floor(parOf(L) - secs)));
+const levelStars = (L, backs, secs) => 1 + (backs === 0 ? 1 : 0) + (secs <= parOf(L) ? 1 : 0);
+const goalText = L => L.edges.length + ' liens d’un seul trait · ★ sans retour · ★ en ' + parOf(L) + ' s';
+const fmtTime = s => s < 60 ? s.toFixed(1).replace('.', ',') + ' s' : Math.floor(s / 60) + ' min ' + String(Math.floor(s % 60)).padStart(2, '0');
 
 /* ================= Son (WebAudio synthétisé, après un geste) ================= */
 let ac = null;
@@ -365,26 +535,47 @@ const SX = p => view.ox + p[0] * view.sc, SY = p => view.oy + p[1] * view.sc;
 const G = {
   lvl: 0, mode: 'idle', path: [], used: [], order: [], litT: [], pop: [], edgeMap: new Map(),
   pointer: null, pid: null, inside: null, flash: null, reset: null, winT: 0, fails: 0, last: null,
+  t0: null, backs: 0, secs: 0, result: null,
 };
 let particles = [], shooting = [], nextShoot = performance.now() + 1500;
 
 function loadLevel(i) {
   i = clamp(i, 0, LEVELS.length - 1);
-  G.lvl = i; save.cur = i; persist();
+  G.lvl = i; save.cur = LEVELS[i].name; persist();
   const L = LEVELS[i];
   G.edgeMap = new Map();
   L.edges.forEach(([a, b], k) => { G.edgeMap.set(a + ',' + b, k); G.edgeMap.set(b + ',' + a, k); });
   G.mode = 'idle'; G.path = []; G.used = L.edges.map(() => false); G.order = []; G.litT = L.edges.map(() => 0);
   G.pop = L.nodes.map(() => -10); G.flash = null; G.reset = null; G.fails = 0; G.pointer = null; G.pid = null; G.inside = null;
+  G.t0 = null; G.backs = 0; G.secs = 0; G.result = null;
   G.appear = performance.now();
-  $('lvl').textContent = ROMAN[i];
+  $('lvl').textContent = CUSTOM ? 'perso' : roman(i + 1);
   $('dots').innerHTML = L.edges.map(() => '<s></s>').join('');
   $('win').classList.remove('show'); $('foot').classList.remove('off');
-  $('hint').textContent = i === 0 ? 'Relie toutes les étoiles d’un seul trait, sans lever le doigt.' : 'Chaque lien une seule fois, d’un seul trait.';
-  updateCount(); layoutLevel();
+  $('hint').textContent = CUSTOM ? '' : i === 0 ? 'Relie toutes les étoiles d’un seul trait, sans lever le doigt.'
+    : i === 1 ? 'Glisse en arrière pour défaire le dernier lien — ça compte comme un retour.' : '';
+  renderGoal(); updateCount(); layoutLevel();
 }
 function updateDots() { const s = $('dots').children; G.used.forEach((u, k) => s[k] && s[k].classList.toggle('on', u)); }
-function updateCount() { $('count').textContent = save.solved.filter(Boolean).length + '/' + LEVELS.length; }
+function updateCount() { $('count').textContent = totalStars() + '/' + LEVELS.length * 3; }
+// objectif en une ligne : « 12 liens d'un seul trait · ★ sans retour · ★ en 25 s » — les étoiles perdues se barrent
+function renderGoal() {
+  const L = LEVELS[G.lvl], el = $('goal');
+  el.innerHTML = '';
+  [L.edges.length + ' liens d’un seul trait', '★ sans retour', '★ en ' + parOf(L) + ' s'].forEach((t, k) => {
+    if (k) el.appendChild(document.createTextNode(' · '));
+    const sp = document.createElement('span'); sp.textContent = t; el.appendChild(sp);
+  });
+  updateGoal();
+}
+function updateGoal() {
+  const sp = $('goal').children; if (sp.length < 3) return;
+  const won = G.mode === 'won';
+  sp[0].className = won ? 'ok' : '';
+  sp[1].className = G.backs ? 'lost' : won ? 'ok' : '';
+  sp[2].className = G.secs > parOf(LEVELS[G.lvl]) ? 'lost' : won ? 'ok' : '';
+}
+const elapsed = now => G.t0 == null ? 0 : (now - G.t0) / 1000;
 
 function starAt(x, y, r) {
   const L = LEVELS[G.lvl]; let best = -1, bd = r;
@@ -411,6 +602,7 @@ function arrive(i, k, now) {
 function undo(now) {
   const k = G.order.pop(); G.used[k] = false; G.path.pop();
   const cur = G.path[G.path.length - 1]; G.inside = cur; G.pop[cur] = now;
+  G.backs++; updateGoal();
   tone(noteFor(G.order.length) / 2, 0, .4, .07); updateDots();
 }
 
@@ -435,8 +627,8 @@ function processPoint(x, y, now) {
 function fail(now) {
   if (G.order.length) {
     G.reset = { edges: G.order.slice(), path: G.path.slice(), t: now };
-    G.fails++; sndReset(); vibrate(20);
-    if (G.fails >= 2) $('hint').textContent = analyseHint();
+    G.fails++; G.backs++; updateGoal(); sndReset(); vibrate(20);
+    if (G.fails >= 2 && $('hint').textContent !== analyseHint()) { $('hint').textContent = analyseHint(); layoutLevel(); }
   }
   G.mode = 'idle'; G.path = []; G.order = []; G.used = G.used.map(() => false); G.pointer = null; G.inside = null;
   updateDots();
@@ -448,8 +640,12 @@ function analyseHint() {
 function win(now) {
   const L = LEVELS[G.lvl];
   G.mode = 'won'; G.winT = now; G.pointer = null;
-  const first = !save.solved[G.lvl];
-  save.solved[G.lvl] = true; persist(); updateCount();
+  const secs = G.secs = Math.round(elapsed(now) * 10) / 10;
+  const stars = levelStars(L, G.backs, secs), score = levelScore(L, G.backs, secs);
+  G.result = { stars, score, secs, backs: G.backs };
+  const first = !solved(G.lvl), prev = bestOf(G.lvl) || { stars: 0, score: 0, time: 0 };
+  save.best[L.name] = { stars: Math.max(prev.stars, stars), score: Math.max(prev.score, score), time: prev.time ? Math.min(prev.time, secs) : secs };
+  persist(); updateCount(); updateGoal();
   sndWin(); vibrate([15, 50, 25, 50, 40]);
   L.edges.forEach(([a, b]) => {
     for (let j = 0; j < 5; j++) {
@@ -459,9 +655,12 @@ function win(now) {
   });
   G.justSolved = first ? G.lvl : -1;
   $('winName').textContent = L.name;
+  [...$('winStars').children].forEach((el, k) => { el.classList.remove('in'); el.classList.toggle('on', k < stars); setTimeout(() => el.classList.add('in'), 1250 + k * 180); });
+  $('winStat').textContent = fmtTime(secs) + ' · ' + (G.backs ? G.backs + ' retour' + (G.backs > 1 ? 's' : '') : 'sans retour') + ' · ' + score.toLocaleString('fr-FR') + ' pts';
+  $('winTip').textContent = stars === 3 ? 'Parfait !' : [G.backs ? 'Sans retour pour une étoile de plus' : '', secs > parOf(L) ? 'Moins de ' + parOf(L) + ' s pour une étoile de plus' : ''].filter(Boolean).join(' · ');
   const last = G.lvl === LEVELS.length - 1;
   $('nextBtn').textContent = last ? 'Voir le ciel' : 'Suivante →';
-  tell({ gd: 'end', level: G.lvl + 1, score: levelScore(L.edges.length, G.fails), stars: levelStars(G.fails) });
+  tell({ gd: 'end', level: G.lvl + 1, score, stars });
   setTimeout(() => { if (G.mode === 'won') { $('foot').classList.add('off'); $('win').classList.add('show'); } }, 1100);
 }
 
@@ -475,6 +674,7 @@ cv.addEventListener('pointerdown', e => {
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
   const now = performance.now();
   G.pid = e.pointerId; G.mode = 'draw'; G.reset = null;
+  if (G.t0 == null) G.t0 = now;
   G.path = [s]; G.order = []; G.used = G.used.map(() => false); G.inside = s; G.pop[s] = now;
   G.pointer = { x: e.clientX, y: e.clientY }; G.last = { x: e.clientX, y: e.clientY };
   tone(noteFor(0), 0, 1, .12); vibrate(6);
@@ -505,12 +705,13 @@ cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
-document.addEventListener('touchmove', e => { if (e.target === cv || e.target === $('mapc')) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (e.target === cv) e.preventDefault(); }, { passive: false });
 
 $('nextBtn').addEventListener('click', () => {
   if (G.lvl === LEVELS.length - 1) openMap(); else loadLevel(G.lvl + 1);
 });
 $('winMap').addEventListener('click', () => openMap());
+$('againBtn').addEventListener('click', () => loadLevel(G.lvl));
 $('mapBtn').addEventListener('click', () => openMap());
 $('closeMap').addEventListener('click', () => closeMap());
 const sndBtn = $('snd');
@@ -689,29 +890,35 @@ function drawParticles(dt) {
 }
 
 /* ================= Carte du ciel ================= */
+// Deux colonnes en quinconce, hauteur proportionnelle au nombre de niveaux ; la carte défile verticalement.
 const mc = $('mapc'), mx = mc.getContext('2d');
-let mapOpen = false, mapW = 0, mapH = 0, mapOpenT = 0;
-const SLOTS = [[.27, .07], [.73, .12], [.29, .26], [.73, .31], [.27, .45], [.73, .5], [.28, .64], [.74, .69], [.28, .83], [.72, .86]];
+let mapOpen = false, mapW = 0, mapH = 0, mapOpenT = 0, slotH = 90;
 function resizeMap() {
-  const r = mc.getBoundingClientRect(); mapW = r.width; mapH = r.height;
+  mapW = $('mapScroll').clientWidth;
+  slotH = clamp(mapW * .24, 70, 110);
+  mapH = Math.round(30 + (LEVELS.length - 1) * slotH * .78 + slotH + 50);
+  mc.style.height = mapH + 'px';
   mc.width = Math.round(mapW * DPR); mc.height = Math.round(mapH * DPR);
 }
+const slotCenter = i => [(i % 2 ? .73 : .27) * mapW, 20 + slotH / 2 + i * slotH * .78];
 function slotRect(i) {
-  const bw = mapW * .4, bh = mapH * .12, [px, py] = SLOTS[i];
-  return { x: px * mapW - bw / 2, y: py * mapH - bh / 2 - 6, w: bw, h: bh };
+  const bw = mapW * .4, bh = slotH * .82, [px, py] = slotCenter(i);
+  return { x: px - bw / 2, y: py - bh / 2, w: bw, h: bh };
 }
 function openMap() {
   mapOpen = true; mapOpenT = performance.now();
   $('map').classList.add('show'); resizeMap();
-  const n = save.solved.filter(Boolean).length;
-  $('mapSub').textContent = n === LEVELS.length ? 'Le ciel est complet. Merci, astronome.' : n + ' constellation' + (n > 1 ? 's' : '') + ' sur ' + LEVELS.length + ' — touchez-en une pour jouer.';
+  const n = LEVELS.filter((_, i) => solved(i)).length, st = totalStars();
+  $('mapSub').textContent = n === LEVELS.length ? 'Le ciel est complet · ' + st + '/' + LEVELS.length * 3 + ' ★' : n + ' constellation' + (n > 1 ? 's' : '') + ' sur ' + LEVELS.length + ' · ' + st + ' ★ — touchez-en une pour jouer.';
+  const focus = G.justSolved >= 0 ? G.justSolved : G.lvl;
+  $('mapScroll').scrollTop = Math.max(0, slotCenter(focus)[1] - $('mapScroll').clientHeight / 2);
 }
 function closeMap() { mapOpen = false; $('map').classList.remove('show'); G.justSolved = -1; }
-mc.addEventListener('pointerdown', e => {
+mc.addEventListener('click', e => {           // click (pas pointerdown) : ne se déclenche pas après un défilement
   const r = mc.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   for (let i = 0; i < LEVELS.length; i++) {
     const s = slotRect(i);
-    if (x > s.x - 8 && x < s.x + s.w + 8 && y > s.y - 8 && y < s.y + s.h + 24 && unlocked(i)) { closeMap(); loadLevel(i); return; }
+    if (x > s.x - 8 && x < s.x + s.w + 8 && y > s.y - 8 && y < s.y + s.h + 30 && unlocked(i)) { closeMap(); loadLevel(i); return; }
   }
 });
 function drawMap(now) {
@@ -719,15 +926,15 @@ function drawMap(now) {
   c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, mapW, mapH);
   // fils discrets reliant les constellations dans l'ordre
   c.setLineDash([.1, 6]); c.lineCap = 'round'; c.lineWidth = 1.4; c.strokeStyle = 'rgba(185,182,255,.16)';
-  c.beginPath(); SLOTS.forEach(([x, y], i) => i ? c.lineTo(x * mapW, y * mapH) : c.moveTo(x * mapW, y * mapH)); c.stroke(); c.setLineDash([]);
+  c.beginPath(); LEVELS.forEach((_, i) => { const [x, y] = slotCenter(i); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.setLineDash([]);
   LEVELS.forEach((L, i) => {
     const s = slotRect(i), b = bbox(L), sc = Math.min(s.w / (b.x1 - b.x0), s.h / (b.y1 - b.y0));
     const ox = s.x + (s.w - (b.x1 - b.x0) * sc) / 2 - b.x0 * sc, oy = s.y + (s.h - (b.y1 - b.y0) * sc) / 2 - b.y0 * sc;
     const map = (v, ax) => ax ? oy + v * sc : ox + v * sc;
-    const solved = save.solved[i], open = unlocked(i);
+    const done = solved(i), open = unlocked(i), best = bestOf(i);
     const fresh = G.justSolved === i ? clamp((now - mapOpenT) / 1400, 0, 1) : 1;
     c.lineCap = 'round';
-    if (solved) {
+    if (done) {
       c.strokeStyle = `rgba(255,214,140,${.85 * fresh})`; c.lineWidth = 1.5;
       L.edges.forEach(([a, bb]) => { c.beginPath(); c.moveTo(map(L.nodes[a][0], 0), map(L.nodes[a][1], 1)); c.lineTo(map(L.nodes[bb][0], 0), map(L.nodes[bb][1], 1)); c.stroke(); });
       drawDeco(c, L, fresh, map, sc, .8);
@@ -738,14 +945,19 @@ function drawMap(now) {
     }
     L.nodes.forEach((p, j) => {
       const x = map(p[0], 0), y = map(p[1], 1), tw = .7 + .3 * Math.sin(ts * 2 + i + j);
-      glow(c, solved ? GLOW_GOLD : GLOW_CREAM, x, y, solved ? 9 : 6, (solved ? .8 : open ? .5 : .18) * tw);
-      c.fillStyle = solved ? '#fff1cf' : `rgba(255,250,240,${open ? .8 : .25})`;
-      c.beginPath(); c.arc(x, y, solved ? 1.9 : 1.4, 0, 7); c.fill();
+      glow(c, done ? GLOW_GOLD : GLOW_CREAM, x, y, done ? 9 : 6, (done ? .8 : open ? .5 : .18) * tw);
+      c.fillStyle = done ? '#fff1cf' : `rgba(255,250,240,${open ? .8 : .25})`;
+      c.beginPath(); c.arc(x, y, done ? 1.9 : 1.4, 0, 7); c.fill();
     });
     if (G.justSolved === i) glow(c, GLOW_GOLD, s.x + s.w / 2, s.y + s.h / 2, s.w * .7, .35 * Math.sin(fresh * Math.PI));
     c.textAlign = 'center'; c.textBaseline = 'top';
-    if (solved) { c.font = 'italic 13px "Iowan Old Style", Palatino, Georgia, serif'; c.fillStyle = 'rgba(255,214,140,.9)'; c.fillText(L.name, s.x + s.w / 2, s.y + s.h + 5); }
-    else { c.font = '11px ui-rounded, -apple-system, system-ui, sans-serif'; c.fillStyle = open ? 'rgba(185,182,255,.75)' : 'rgba(185,182,255,.3)'; c.fillText(open ? ROMAN[i] + ' · à révéler' : ROMAN[i], s.x + s.w / 2, s.y + s.h + 5); }
+    const cxm = s.x + s.w / 2, ty = s.y + s.h + 4;
+    if (done) {
+      c.font = 'italic 13px "Iowan Old Style", Palatino, Georgia, serif'; c.fillStyle = 'rgba(255,214,140,.9)';
+      c.fillText(L.name, cxm, ty, mapW * .48);
+      c.font = '11px ui-rounded, -apple-system, system-ui, sans-serif'; c.fillStyle = 'rgba(255,214,140,.75)';
+      c.fillText(roman(i + 1) + '  ' + '★'.repeat(best.stars) + '☆'.repeat(3 - best.stars), cxm, ty + 17);
+    } else { c.font = '11px ui-rounded, -apple-system, system-ui, sans-serif'; c.fillStyle = open ? 'rgba(185,182,255,.75)' : 'rgba(185,182,255,.3)'; c.fillText(open ? roman(i + 1) + ' · à révéler' : roman(i + 1), cxm, ty); }
   });
 }
 
@@ -753,6 +965,10 @@ function drawMap(now) {
 let lastT = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  if (G.t0 != null && G.mode !== 'won') {
+    const was = G.secs > parOf(LEVELS[G.lvl]); G.secs = elapsed(now);
+    if (!was && G.secs > parOf(LEVELS[G.lvl])) updateGoal();
+  }
   drawSky(now, dt);
   drawLevel(now);
   drawParticles(dt);
@@ -762,15 +978,17 @@ function frame(now) {
 
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-loadLevel(FORCED >= 0 ? FORCED : unlocked(save.cur) ? save.cur : 0);
-tell({ gd: 'ready', level: G.lvl + 1, title: LEVELS[G.lvl].name, goal: 'Relie les ' + LEVELS[G.lvl].edges.length + ' liens d’un seul trait, sans lever le doigt' });
+const curIdx = LEVELS.findIndex(L => L.name === save.cur);
+loadLevel(FORCED >= 0 ? FORCED : curIdx >= 0 && unlocked(curIdx) ? curIdx : Math.max(0, LEVELS.findIndex((_, i) => !solved(i))));
+tell({ gd: 'ready', level: G.lvl + 1, title: LEVELS[G.lvl].name, goal: goalText(LEVELS[G.lvl]) });
 resize();
 requestAnimationFrame(frame);
 
 // Accès pour les tests automatisés
 window.__constellation = {
-  LEVELS, ANALYSES, analyse, eulerPath, load: loadLevel, win: () => win(performance.now()),
-  state: () => ({ lvl: G.lvl, mode: G.mode, used: G.order.length, total: LEVELS[G.lvl].edges.length, path: G.path.slice() }),
+  LEVELS, BUILTIN, ANALYSES, analyse, eulerPath, encodeLevel, decodeLevel, parOf, goalText, load: loadLevel, win: () => win(performance.now()),
+  openMap, closeMap,
+  state: () => ({ lvl: G.lvl, mode: G.mode, used: G.order.length, total: LEVELS[G.lvl].edges.length, path: G.path.slice(), backs: G.backs, secs: G.secs, result: G.result, custom: !!CUSTOM }),
   screen: i => [SX(LEVELS[G.lvl].nodes[i]), SY(LEVELS[G.lvl].nodes[i])],
 };
 </script>
